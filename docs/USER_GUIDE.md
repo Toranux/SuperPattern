@@ -30,30 +30,32 @@ This guide covers every control in SuperPattern. For installation and MIDI routi
 
 ![Toolbar](images/toolbar.png)
 
+Related controls sit together in small boxes, each with its name on top.
+
 ### Row 1
 
-| Control | Description |
-|---|---|
-| **PROJECT ▾** | New, Open…, Save, Save as…, and the 20 most recent projects. See [Projects](#projects-and-saving). |
-| Project name | Name of the current `.superpattern` file, or *Untitled project*. Hover to see the full path. |
-| **+ ADD DEVICE ▾** | Adds a device of the chosen type at the bottom of the rack. |
-| **▶ PLAY ALL** | Starts the internal transport. Every device that is not bypassed plays from the start. The button lights while the transport runs, whatever started it. |
-| **■ STOP ALL** | Stops the internal transport **and** every device started with RUN. |
-| **SYNC** | **On** (amber): follow MIDI clock from *SYNC IN*, or the host's transport. **Off**: ignore clock and host, and use the BPM field with PLAY / STOP. |
-| **BPM** | Internal tempo. Drag it, or double-click and type. While an external clock or host is driving playback, it shows the incoming tempo and is greyed out. |
+| Box | Control | Description |
+|---|---|---|
+| **PROJECT** | **PROJECT ▾** | New, Open…, Save, Save as…, and the 20 most recent projects. See [Projects](#projects-and-saving). |
+| | Project name | Name of the current `.superpattern` file, or *Untitled project*. Hover to see the full path. |
+| **TRANSPORT** | **▶ PLAY ALL** | Starts the internal transport. Every device that is not bypassed plays from the start. The button lights while the transport runs, whatever started it. |
+| | **■ STOP ALL** | Stops the internal transport **and** every device started with RUN. |
+| **TEMPO & SYNC** | **SYNC** | **On** (amber): follow MIDI clock from the clock port, or the host's transport. **Off**: ignore clock and host, and use the BPM field with PLAY / STOP. |
+| | **BPM** | Internal tempo. Drag it, or double-click and type. While an external clock or host is driving playback, it shows the incoming tempo and is greyed out. |
+| | Clock port (**SYNC IN**) | MIDI input that SuperPattern listens to for clock: Start, Stop, Continue, Song Position Pointer and 24-PPQN clock. Notes on this port are ignored. |
+| | **↻** | Re-reads the list of MIDI ports, for example after you plug in a device or create a loopMIDI port. |
 
 ### Row 2
 
-| Control | Description |
-|---|---|
-| **MIDI OUT** | Where notes go. *None*, *SuperPattern Out (virtual)* (macOS and Linux), or any MIDI output on your computer (IAC Driver bus, loopMIDI port, hardware interface…). |
-| **SYNC IN** | MIDI input that SuperPattern listens to for clock: Start, Stop, Continue, Song Position Pointer and 24-PPQN clock. Notes on this port are ignored. |
-| **↻** | Re-reads the list of MIDI ports, for example after you plug in a device or create a loopMIDI port. |
-| **To host** | Also send notes to the plugin's own MIDI output, for hosts that can route it (Ableton Live, Bitwig, Reaper…). **Keep it off in MPC Beats**, where it reaches only the selected track. |
-| **Timeline** | Turns on song mode and shows the [timeline](#timeline-song-mode) at the bottom of the window. Off: every device plays its selected pattern, as before. |
-| Status | What drives playback (`▶ MIDI clock`, `▶ host`, `▶ internal` or `■ stopped`), the current BPM, and how many devices are playing. |
-| **Collapse all / Expand all** | Fold or unfold every device. |
-| **⚙ Settings** | Preview options (and the audio / MIDI device settings in the standalone app). See [Settings](#settings). |
+| Box | Control | Description |
+|---|---|---|
+| **RACK** | **+ ADD DEVICE ▾** | Adds a device of the chosen type at the bottom of the rack. |
+| | **Collapse all / Expand all** | Fold or unfold every device. |
+| **MIDI OUT** | Port | Where notes go. *None*, *SuperPattern Out (virtual)* (macOS and Linux), or any MIDI output on your computer (IAC Driver bus, loopMIDI port, hardware interface…). |
+| | **To host** | Also send notes to the plugin's own MIDI output, for hosts that can route it (Ableton Live, Bitwig, Reaper…). **Keep it off in MPC Beats**, where it reaches only the selected track. |
+| **VIEW** | **Timeline** | Turns on song mode and shows the [timeline](#timeline-song-mode) at the bottom of the window. Off: every device plays its selected pattern, as before. |
+| | Status | What drives playback (`▶ MIDI clock`, `▶ host`, `▶ internal` or `■ stopped`), the current BPM, and how many devices are playing. |
+| | **⚙ Settings** | Preview options (and the audio / MIDI device settings in the standalone app). See [Settings](#settings). |
 
 ### How playback is chosen
 
@@ -298,6 +300,8 @@ The large area below the harmony is the melody: **time from left to right, pitch
 
 The timeline arranges your patterns into a song. Tick **Timeline** in the toolbar. A panel opens at the bottom of the window with one **track** per device. While the transport plays, each track picks the pattern its device plays, so you no longer switch patterns by hand.
 
+The panel's toolbar has four boxes: **LOOP** (LOOP, REPEAT, HOST), **SONG** (END), **VIEW** (FOLLOW, zoom, FIT) and **MIDI EXPORT**. The text on the right shows the song length and, while playing, the loop pass and position.
+
 ### Tracks and clips
 
 - A track is a row of **clips** played one after another, with no gaps. A clip is a pattern number (**A1**–**D8**) and how many times it **repeats** (`A2 ×4`). Thin marks inside a clip show each repeat.
@@ -350,6 +354,20 @@ Click or drag in the ruler (the bar numbers) to move the playhead. It snaps to b
 - **Double-click** the ruler, or right-click › **Play from the start**, to go back to bar 1.
 
 With a loop that plays forever, the part after the loop end can't be reached: a jump there lands in the loop.
+
+### MIDI export
+
+Your DAW's audio export (MPC's **Audio Mixdown**, for example) renders only what is in its own sequence. Notes that SuperPattern plays live through a MIDI port are not part of it. To put the song into the DAW, export it as MIDI.
+
+![MIDI export](images/timeline-export.png)
+
+1. Click **EXPORT** in the **MIDI EXPORT** box. A checkbox appears on every track. Untick the tracks you don't want (they are dimmed).
+2. Choose **ONE FILE** (one MIDI file with a track per device) or **PER TRACK** (one file per device, named after it, e.g. `Drums.mid`).
+3. Either **drag** **DRAG** onto a DAW track or the desktop, or click **SAVE…** to pick a file (ONE FILE) or a folder (PER TRACK; files with the same names are replaced, so exporting again updates them).
+
+The export plays the song from bar 1 to the END flag, or to the song end when END is off, the way you hear it: loop passes (a loop set to ∞ is exported once), repeats, value lanes (CC 7 volume, gate, velocity …), ties and glides. Each device's notes are on its MIDI channel, at the current tempo. The info on the right shows how many tracks and bars will be exported.
+
+In MPC, dragging a file onto a track may not do anything. Use **SAVE…** and load the `.mid` with MPC's file browser instead.
 
 ### Editing clips
 

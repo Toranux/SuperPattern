@@ -88,6 +88,17 @@ When using the standalone app, give the `.superpattern` file the same name as th
 
 ---
 
+## Audio Mixdown and exporting
+
+MPC's **Audio Mixdown** renders only what is in the MPC sequence. SuperPattern plays its notes live through the IAC bus, so they are **not** in the mixdown, and no setting changes that. To get the song into MPC:
+
+1. In SuperPattern's timeline, click **EXPORT** (MIDI EXPORT box), tick the tracks and choose **PER TRACK**.
+2. Click **SAVE…** and pick a folder. Each device becomes a file named after it (`Drums.mid`, `Bass.mid` …). Exporting again replaces them.
+3. Load the files onto your MPC tracks with MPC's file browser. Dragging onto a track may not work in MPC.
+4. While the MPC tracks play the imported notes, set SuperPattern's **MIDI OUT** to *None* (or turn **SYNC** off), so you don't hear every note twice.
+
+Then Audio Mixdown includes everything.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -96,7 +107,8 @@ When using the standalone app, give the `.superpattern` file the same name as th
 | Notes go to whichever track is selected | Turn **GLOBAL off** for the IAC input port, and turn **To host** off in SuperPattern. |
 | Only the selected track plays | Set **Monitor** to **Merge** on every instrument track. |
 | SuperPattern says *stopped* while MPC plays | Set **Sync Output = MIDI Clock**, turn **SYNC on** for the IAC output port, and set **SYNC IN** to the IAC bus with **SYNC** on in SuperPattern. |
-| Notes play twice | Turn **To host** off. |
+| Notes play twice | Turn **To host** off. After importing an export into MPC, also set **MIDI OUT** to *None*. |
+| SuperPattern is missing from Audio Mixdown | Live MIDI is never in a mixdown. Export the song as MIDI (see above). |
 | A track plays notes from another device | Its **Input Ch** is *All*. Set it to the device's channel. |
 | Hanging notes in MPC 2.x | Some MPC 2 versions ignore the channel of note-offs. Update MPC, or keep devices that share a note on different ports. |
 | The `SuperPattern Out` port doesn't show in MPC | MPC can't see ports created by a plugin running inside MPC. Use the IAC bus. |

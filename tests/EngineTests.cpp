@@ -1090,6 +1090,74 @@ void testTimelineSoloRun()
     CHECK_NEAR (d.automated (DrumSequencer::pGate, 0.8f), 0.8f, 1e-6);
 }
 
+std::vector<double> exportedOns (const juce::MidiMessageSequence& seq, int note)
+{
+    std::vector<double> r;
+    for (auto* e : seq)
+        if (e->message.isNoteOn() && e->message.getNoteNumber() == note)
+            r.push_back (e->message.getTimeStamp());
+    return r;
+}
+
+void testSongExport()
+{
+    Rig r;
+    auto& d = fourBars (r);
+    d.selectedPattern = 3;
+    r.proc.loopStart = 4.0;                                // bars 2-3 twice, then bar 4
+    r.proc.loopEnd = 12.0;
+    r.proc.loopCount = 2;
+    auto s = r.proc.songExportSettings();
+    CHECK (s.song.endOn);
+    CHECK_NEAR (songexport::lengthBeats (s.song), 24.0, 1e-9);
+    auto seq = songexport::renderDevice (d, s);
+    CHECK (sameBeats (exportedOns (seq, 36), { 0 }));
+    CHECK (sameBeats (exportedOns (seq, 38), { 4, 12 }));
+    CHECK (sameBeats (exportedOns (seq, 42), { 8, 16 }));
+    CHECK (sameBeats (exportedOns (seq, 46), { 20 }));
+    int ons = 0, offs = 0;
+    for (auto* e : seq)
+    {
+        ons += e->message.isNoteOn() ? 1 : 0;
+        offs += e->message.isNoteOff() ? 1 : 0;
+    }
+    CHECK (ons == 6 && offs == 6);                         // every note ends
+    CHECK (d.selectedPattern.load() == 3);                 // the device itself isn't touched
+
+    r.proc.loopCount = 0;                                  // a loop forever is exported once
+    s = r.proc.songExportSettings();
+    CHECK_NEAR (songexport::lengthBeats (s.song), 16.0, 1e-9);
+    seq = songexport::renderDevice (d, s);
+    CHECK (sameBeats (exportedOns (seq, 46), { 12 }));
+
+    r.proc.endEnabled = true;                              // the end marker cuts the export
+    r.proc.endPosition = 8.0;
+    s = r.proc.songExportSettings();
+    CHECK_NEAR (songexport::lengthBeats (s.song), 8.0, 1e-9);
+    r.proc.endEnabled = false;
+
+    // Files: one with a track per device, or one per device
+    auto& m = r.addMelody();
+    m.name = "Bass";
+    d.name = "Drums";
+    s = r.proc.songExportSettings();
+    const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("sp-song-export");
+    dir.deleteRecursively();
+    const auto one = dir.getChildFile ("song.mid");
+    CHECK (songexport::writeOneFile ({ &d, &m }, s, one));
+    juce::MidiFile mf;
+    {
+        juce::FileInputStream in (one);
+        CHECK (in.openedOk() && mf.readFrom (in));
+    }
+    CHECK (mf.getNumTracks() == 3);                        // tempo track + 2 devices
+    CHECK (mf.getTimeFormat() == 960);
+    const auto files = songexport::writeSeparateFiles ({ &d, &m }, s, dir);
+    CHECK (files.size() == 2);
+    CHECK (dir.getChildFile ("Drums.mid").existsAsFile() && dir.getChildFile ("Bass.mid").existsAsFile());
+    dir.deleteRecursively();
+}
+
 void testTimelineState()
 {
     SuperPatternProcessor p;
@@ -1188,6 +1256,7 @@ int main()
     testTimelineLoopSection();
     testTimelineTransport();
     testTimelineSoloRun();
+    testSongExport();
     testTimelineState();
 
     if (failures == 0)

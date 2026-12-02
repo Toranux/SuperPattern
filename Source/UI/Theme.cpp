@@ -93,4 +93,34 @@ void styleKnob (juce::Slider& s, double lo, double hi, double step, const juce::
 }
 
 juce::String utf8 (const char* s) { return juce::String::fromUTF8 (s); }
+//==============================================================================
+namespace group
+{
+juce::Rectangle<int> take (juce::Rectangle<int>& row, int innerWidth, const juce::String& title,
+                           std::vector<Box>& out, bool fromRight, int gap)
+{
+    const int w = juce::jmin (row.getWidth(), innerWidth + 2 * pad);
+    auto box = fromRight ? row.removeFromRight (w) : row.removeFromLeft (w);
+    if (fromRight) row.removeFromRight (gap);
+    else           row.removeFromLeft (gap);
+    out.push_back ({ box, title });
+    return box.withTrimmedTop (titleHeight + 1).reduced (pad, 0).withTrimmedBottom (pad);
+}
+
+void paint (juce::Graphics& g, const std::vector<Box>& boxes)
+{
+    for (const auto& b : boxes)
+    {
+        const auto r = b.bounds.toFloat();
+        g.setColour (col::panel);
+        g.fillRoundedRectangle (r, 5.0f);
+        g.setColour (col::panelHi);
+        g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
+        g.setColour (col::dim);
+        g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+        g.drawText (b.title, b.bounds.withHeight (titleHeight + 2).withTrimmedLeft (pad + 2).withTrimmedTop (1),
+                    juce::Justification::centredLeft, false);
+    }
+}
+} // namespace group
 } // namespace sp::ui

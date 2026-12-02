@@ -196,6 +196,16 @@ sp::timeline::Song SuperPatternProcessor::currentSong() const
     return song;
 }
 
+sp::songexport::Settings SuperPatternProcessor::songExportSettings() const
+{
+    sp::songexport::Settings s;
+    s.song  = sp::songexport::exportSong (currentSong());
+    s.bpm   = currentBpm.load();
+    s.tsNum = timeSigNum.load();
+    s.tsDen = timeSigDen.load();
+    return s;
+}
+
 void SuperPatternProcessor::seedEmptyTracks()
 {
     for (auto* d : getDevices())

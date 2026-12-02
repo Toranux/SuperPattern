@@ -175,7 +175,7 @@ int main (int argc, char** argv)
         save (snapshot (*ed, ed->getLocalBounds(), scale), out.getChildFile ("main.png"));
 
         // 2. Toolbar only
-        save (snapshot (*ed, { 0, 0, 1240, 96 }, scale), out.getChildFile ("toolbar.png"));
+        save (snapshot (*ed, { 0, 0, 1240, 112 }, scale), out.getChildFile ("toolbar.png"));
 
         // 3. All devices collapsed
         for (auto* d : p.getDevices()) d->collapsed = true;
@@ -204,7 +204,7 @@ int main (int argc, char** argv)
         ed->setVisible (true);
         ed->refreshNow();
         // the step grid sits at the lower part of the device
-        save (snapshot (*ed, { 10, 96 + 10 + 34 + 128, 1220, 186 }, scale), out.getChildFile ("steps-tie-flam.png"));
+        save (snapshot (*ed, { 10, 112 + 10 + 34 + 128, 1220, 186 }, scale), out.getChildFile ("steps-tie-flam.png"));
     }
 
     // 5. Melody Pattern Sequencer: one device on its own
@@ -224,7 +224,7 @@ int main (int argc, char** argv)
         ed->setSize (1240, 560);
         ed->setVisible (true);
         ed->refreshNow();
-        save (snapshot (*ed, { 0, 96, 1240, 34 + 392 + 20 }, scale), out.getChildFile ("melody.png"));
+        save (snapshot (*ed, { 0, 112, 1240, 34 + 392 + 20 }, scale), out.getChildFile ("melody.png"));
     }
 
     // 6. Drums + melody bass + melody lead, playing (the full window) and close-ups
@@ -344,7 +344,17 @@ int main (int argc, char** argv)
         ed->refreshNow();
         save (snapshot (*ed, ed->getLocalBounds(), scale), out.getChildFile ("timeline.png"));
         if (auto* panel = findFirst<TimelinePanel> (*ed))
+        {
             save (snapshot (*ed, areaOf (*ed, *panel), scale), out.getChildFile ("timeline-panel.png"));
+
+            // MIDI export mode: checkboxes on the tracks
+            for (auto* c : panel->getChildren())
+                if (auto* b = dynamic_cast<juce::TextButton*> (c); b != nullptr && b->getButtonText() == "EXPORT")
+                    b->setToggleState (true, juce::sendNotificationSync);
+            ed->refreshNow();
+            save (snapshot (*ed, areaOf (*ed, *panel).withHeight (TimelinePanel::gripHeight + TimelinePanel::barHeight + 300),
+                            scale), out.getChildFile ("timeline-export.png"));
+        }
     }
 
     // 7. Empty rack

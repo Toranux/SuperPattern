@@ -80,7 +80,7 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     addAndMakeVisible (statusLbl);
 
     // ---- Toolbar row 2 -----------------------------------------------------------
-    styleLabel (outLbl, "MIDI OUT");  addAndMakeVisible (outLbl);
+    styleLabel (outLbl, "MIDI OUT");   // the toolbar box shows the title
     outBox.setTooltip ("Where notes are sent. For MPC Beats use the IAC Driver bus.");
     outBox.onChange = [this]
     {
@@ -91,7 +91,7 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     };
     addAndMakeVisible (outBox);
 
-    styleLabel (syncLbl, "SYNC IN");  addAndMakeVisible (syncLbl);
+    styleLabel (syncLbl, "SYNC IN");
     syncBox.setTooltip ("Follow MIDI clock (Start / Stop) from this port. In MPC: Sync Output = MIDI Clock.");
     syncBox.onChange = [this]
     {
@@ -458,47 +458,58 @@ void SuperPatternEditor::paint (juce::Graphics& g)
     g.setColour (col::accent);
     g.setFont (juce::FontOptions (11.0f));
     g.drawText (utf8 ("MIDI pattern rack"), 16, 38, 200, 14, juce::Justification::centredLeft);
+
+    group::paint (g, groups);
 }
 
 void SuperPatternEditor::resized()
 {
-    // Row 1: logo | project | add | play / stop | sync + bpm
-    auto row1 = juce::Rectangle<int> (0, 10, getWidth(), 40).reduced (12, 0);
-    row1.removeFromLeft (180);
-    projectBtn.setBounds (row1.removeFromLeft (120));
-    row1.removeFromLeft (6);
-    projectLbl.setBounds (row1.removeFromLeft (190));
-    row1.removeFromLeft (10);
-    addBtn.setBounds (row1.removeFromLeft (160));
-    row1.removeFromLeft (16);
-    playBtn.setBounds (row1.removeFromLeft (120));
-    row1.removeFromLeft (6);
-    stopBtn.setBounds (row1.removeFromLeft (120));
-    row1.removeFromLeft (16);
-    syncBtn.setBounds (row1.removeFromLeft (80));
-    row1.removeFromLeft (6);
-    bpmSlider.setBounds (row1.removeFromLeft (juce::jmin (180, row1.getWidth())).reduced (0, 4));
+    // Two rows of boxes: related controls sit together.
+    groups.clear();
+    constexpr int boxH = 46;
 
-    // Row 2: routing | status | collapse / expand / settings
-    auto row2 = juce::Rectangle<int> (0, 60, getWidth(), 28).reduced (12, 0);
-    outLbl.setBounds (row2.removeFromLeft (62));
-    outBox.setBounds (row2.removeFromLeft (180));
-    row2.removeFromLeft (12);
-    syncLbl.setBounds (row2.removeFromLeft (56));
-    syncBox.setBounds (row2.removeFromLeft (180));
-    row2.removeFromLeft (6);
-    refreshBtn.setBounds (row2.removeFromLeft (30));
-    row2.removeFromLeft (12);
-    hostBtn.setBounds (row2.removeFromLeft (86));
-    row2.removeFromLeft (8);
-    timelineBtn.setBounds (row2.removeFromLeft (92));
-    settingsBtn.setBounds (row2.removeFromRight (100));
+    // Row 1: logo | project | transport | tempo and sync
+    auto row1 = juce::Rectangle<int> (12, 6, getWidth() - 24, boxH);
+    row1.removeFromLeft (176);
+    auto project = group::take (row1, 110 + 6 + 180, "PROJECT", groups);
+    projectBtn.setBounds (project.removeFromLeft (110));
+    project.removeFromLeft (6);
+    projectLbl.setBounds (project);
+
+    auto transport = group::take (row1, 116 + 6 + 110, "TRANSPORT", groups);
+    playBtn.setBounds (transport.removeFromLeft (116));
+    transport.removeFromLeft (6);
+    stopBtn.setBounds (transport);
+
+    auto sync = group::take (row1, 66 + 6 + 150 + 10 + 170 + 4 + 28, "TEMPO & SYNC", groups);
+    syncBtn.setBounds (sync.removeFromLeft (66));
+    sync.removeFromLeft (6);
+    bpmSlider.setBounds (sync.removeFromLeft (150));
+    sync.removeFromLeft (10);
+    syncBox.setBounds (sync.removeFromLeft (170));
+    sync.removeFromLeft (4);
+    refreshBtn.setBounds (sync.removeFromLeft (28));
+
+    // Row 2: rack | MIDI out | view | status | settings
+    auto row2 = juce::Rectangle<int> (12, 6 + boxH + 6, getWidth() - 24, boxH);
+    auto rack = group::take (row2, 150 + 6 + 98 + 6 + 92, "RACK", groups);
+    addBtn.setBounds (rack.removeFromLeft (150));
+    rack.removeFromLeft (6);
+    collapseAllBtn.setBounds (rack.removeFromLeft (98));
+    rack.removeFromLeft (6);
+    expandAllBtn.setBounds (rack);
+
+    auto out = group::take (row2, 180 + 8 + 88, "MIDI OUT", groups);
+    outBox.setBounds (out.removeFromLeft (180));
+    out.removeFromLeft (8);
+    hostBtn.setBounds (out);
+
+    timelineBtn.setBounds (group::take (row2, 96, "VIEW", groups));
+
+    auto settingsArea = row2.removeFromRight (100).withTrimmedTop (group::titleHeight + 1).withTrimmedBottom (group::pad);
+    settingsBtn.setBounds (settingsArea);
     row2.removeFromRight (12);
-    expandAllBtn.setBounds (row2.removeFromRight (96));
-    row2.removeFromRight (6);
-    collapseAllBtn.setBounds (row2.removeFromRight (100));
-    row2.removeFromRight (12);
-    statusLbl.setBounds (row2);
+    statusLbl.setBounds (row2.withTrimmedTop (group::titleHeight + 1).withTrimmedBottom (group::pad));
 
     auto rest = getLocalBounds().withTrimmedTop (toolbarHeight);
     if (timelineShown)

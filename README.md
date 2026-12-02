@@ -108,6 +108,7 @@ For **bass lines, leads and arpeggios**. You don't place notes one by one. You s
 - **Value lanes** under a track change settings per clip: **MIDI volume (CC 7)** for every device, plus gate, velocity, shuffle, flam, swing, accent, glide, key, octave or mute.
 - **Loop section** with draggable start and end in the ruler: the song plays from bar 1, then loops that section **forever or N times** and goes on. An optional **END** marker stops the song. Follows MIDI clock, the host or PLAY ALL, and **HOST** fits the loop into the host's loop range.
 - **Drag the playhead** in the ruler to play from any bar, or to jump there while playing.
+- **MIDI export** of the whole song (one file, or one per device), to drag or save into your DAW.
 
 ### Transport & sync
 ![Toolbar](docs/images/toolbar.png)
