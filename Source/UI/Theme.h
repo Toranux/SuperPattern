@@ -50,6 +50,21 @@ namespace group
     void paint (juce::Graphics&, const std::vector<Box>&);
 }
 
+/** Small inset boxes inside a device panel: a few related controls sit in a darker,
+    recessed box with a title and a dot in the device's colour. */
+namespace inset
+{
+    constexpr int titleHeight = 14;
+    constexpr int pad = 6;
+    /** Dark (recessed), or a faceplate: brushed metal in three shades, or wood. */
+    enum class Surface { dark, graphite, steel, aluminium, wood };
+    struct Box { juce::Rectangle<int> bounds; juce::String title; Surface surface = Surface::dark; };
+
+    /** The area for the controls inside a box. */
+    juce::Rectangle<int> content (juce::Rectangle<int> box);
+    void paint (juce::Graphics&, const std::vector<Box>&, juce::Colour accent);
+}
+
 void styleLabel (juce::Label&, const juce::String& text);
 void styleKnob (juce::Slider&, double lo, double hi, double step, const juce::String& suffix);
 juce::String utf8 (const char*);

@@ -146,5 +146,6 @@ private:
     std::unique_ptr<juce::FileChooser> chooser;
     juce::Random rng;
     int blinkState = 0;
+    std::vector<inset::Box> boxes;
 };
 } // namespace sp::ui

@@ -98,6 +98,8 @@ The first device type. It has 10 lanes (notes), up to 64 steps, and 32 patterns.
 
 ### Pattern area
 
+Three groups sit in small boxes: **PATTERN** (Pattern, 1–8, A–D), **SHUFFLE** (Shuffle and its amount) and **DYNAMICS / VELOCITY** (each level next to its velocity).
+
 | Control | Description |
 |---|---|
 | **Pattern** | Pattern playback on/off. When off, the device keeps time but sends no notes, which is useful for muting a part in sync. |
@@ -107,13 +109,13 @@ The first device type. It has 10 lanes (notes), up to 64 steps, and 32 patterns.
 | **Tie** | Long-note mode. See [Long notes](#long-notes-tie). |
 | **RESOLUTION** | How long one step is: 1/2, 1/4, 1/8, 1/16, 1/32, 1/64 and 1/128, plus triplet versions (T). |
 | **Shuffle** | Swing on/off for this pattern. |
-| **SHUFFLE AMT** | How much every second step is delayed, shared by all patterns of the device. 0 % is straight and 100 % is a half-step delay. |
+| Shuffle amount (knob) | How much every second step is delayed, shared by all patterns of the device. 0 % is straight and 100 % is a half-step delay. |
 | **EDIT STEPS** | Which 16 steps you see: 1–16, 17–32, 33–48 or 49–64. Pages past the length are dimmed but can still be edited. |
-| **DYNAMIC** | Velocity level for new steps: Hard, Medium or Soft. |
+| **Hard / Medium / Soft** | Velocity level for new steps. |
 | **Flam** | When lit, new steps get a flam. |
 | **FLAM TIME** | Delay between the grace hit and the main hit, 1–80 ms. Several flams in a row sound like a roll. |
 | **GATE** | Note length as a percentage of one step, 5–100 %. |
-| **VELOCITY H / M / S** | The MIDI velocity sent for Hard, Medium and Soft steps. |
+| Velocity sliders | The MIDI velocity sent for Hard, Medium and Soft steps; each slider is on the row of its level. |
 
 ### Select row and notes
 
