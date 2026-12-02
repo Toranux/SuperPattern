@@ -22,7 +22,7 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 - **MIDI EXPORT** in the timeline panel writes the whole song as MIDI, as you hear it: loop passes, repeats, END, value lanes, ties and glides. Tick the tracks to include, choose **ONE FILE** (a track per device) or **PER TRACK** (a file per device), then drag it out or **SAVE…** it. Use it to get the song into your DAW, whose audio export doesn't include live MIDI.
 
 ### Toolbars
-- The main toolbar and the timeline toolbar group related controls in small labelled boxes (PROJECT, TRANSPORT, TEMPO & SYNC, RACK, MIDI OUT, VIEW; LOOP, SONG, VIEW, MIDI EXPORT).
+- The main toolbar and the timeline toolbar group related controls in small labelled boxes on a grid whose edges line up: TRANSPORT, TEMPO, MIDI IN (CLOCK), MIDI OUT on top, PROJECT, RACK, OPTIONS, STATUS below; LOOP, SONG, VIEW, MIDI EXPORT in the timeline.
 
 ### Window
 - The standalone app now uses the operating system's own window: resize from any edge, maximise and full screen from the title bar. Its audio / MIDI device settings moved to **⚙ Settings**.

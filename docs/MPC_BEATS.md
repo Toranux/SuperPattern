@@ -47,7 +47,7 @@ If *GLOBAL* stays on, MPC sends everything to the selected track. That's the sym
 | Setting | Value |
 |---|---|
 | **MIDI OUT** | *IAC Driver Bus 1* (picked automatically when the IAC bus exists) |
-| **SYNC IN** | *IAC Driver Bus 1* (also automatic) |
+| **MIDI IN** | *IAC Driver Bus 1* (also automatic) |
 | **SYNC** | on |
 | **To host** | **off** |
 
@@ -106,7 +106,7 @@ Then Audio Mixdown includes everything.
 | *IAC Driver Bus 1* isn't in MPC's Input Port list | In Preferences → MIDI/Sync, turn **TRACK** on for the port. If the port isn't listed at all, enable the IAC bus and restart MPC. |
 | Notes go to whichever track is selected | Turn **GLOBAL off** for the IAC input port, and turn **To host** off in SuperPattern. |
 | Only the selected track plays | Set **Monitor** to **Merge** on every instrument track. |
-| SuperPattern says *stopped* while MPC plays | Set **Sync Output = MIDI Clock**, turn **SYNC on** for the IAC output port, and set **SYNC IN** to the IAC bus with **SYNC** on in SuperPattern. |
+| SuperPattern says *stopped* while MPC plays | Set **Sync Output = MIDI Clock**, turn **SYNC on** for the IAC output port, and set **MIDI IN** to the IAC bus with **SYNC** on in SuperPattern. |
 | Notes play twice | Turn **To host** off. After importing an export into MPC, also set **MIDI OUT** to *None*. |
 | SuperPattern is missing from Audio Mixdown | Live MIDI is never in a mixdown. Export the song as MIDI (see above). |
 | A track plays notes from another device | Its **Input Ch** is *All*. Set it to the device's channel. |

@@ -30,38 +30,38 @@ This guide covers every control in SuperPattern. For installation and MIDI routi
 
 ![Toolbar](images/toolbar.png)
 
-Related controls sit together in small boxes, each with its name on top.
+Related controls sit together in small boxes, each with its name on top. The boxes form a grid: the top row is about playing and MIDI ports, the bottom row about the project and the rack.
 
 ### Row 1
 
 | Box | Control | Description |
 |---|---|---|
-| **PROJECT** | **PROJECT ▾** | New, Open…, Save, Save as…, and the 20 most recent projects. See [Projects](#projects-and-saving). |
-| | Project name | Name of the current `.superpattern` file, or *Untitled project*. Hover to see the full path. |
 | **TRANSPORT** | **▶ PLAY ALL** | Starts the internal transport. Every device that is not bypassed plays from the start. The button lights while the transport runs, whatever started it. |
 | | **■ STOP ALL** | Stops the internal transport **and** every device started with RUN. |
-| **TEMPO & SYNC** | **SYNC** | **On** (amber): follow MIDI clock from the clock port, or the host's transport. **Off**: ignore clock and host, and use the BPM field with PLAY / STOP. |
+| **TEMPO** | **SYNC** | **On** (amber): follow MIDI clock from the MIDI IN port, or the host's transport. **Off**: ignore clock and host, and use the BPM field with PLAY / STOP. |
 | | **BPM** | Internal tempo. Drag it, or double-click and type. While an external clock or host is driving playback, it shows the incoming tempo and is greyed out. |
-| | Clock port (**SYNC IN**) | MIDI input that SuperPattern listens to for clock: Start, Stop, Continue, Song Position Pointer and 24-PPQN clock. Notes on this port are ignored. |
-| | **↻** | Re-reads the list of MIDI ports, for example after you plug in a device or create a loopMIDI port. |
+| **MIDI IN (CLOCK)** | Port | MIDI input that SuperPattern listens to for clock: Start, Stop, Continue, Song Position Pointer and 24-PPQN clock. Notes on this port are ignored. |
+| | **↻** | Re-reads the lists of MIDI ports (in and out), for example after you plug in a device or create a loopMIDI port. |
+| **MIDI OUT** | Port | Where notes go. *None*, *SuperPattern Out (virtual)* (macOS and Linux), or any MIDI output on your computer (IAC Driver bus, loopMIDI port, hardware interface…). |
+| | **To host** | Also send notes to the plugin's own MIDI output, for hosts that can route it (Ableton Live, Bitwig, Reaper…). **Keep it off in MPC Beats**, where it reaches only the selected track. |
 
 ### Row 2
 
 | Box | Control | Description |
 |---|---|---|
+| **PROJECT** | **PROJECT ▾** | New, Open…, Save, Save as…, and the 20 most recent projects. See [Projects](#projects-and-saving). |
+| | Project name | Name of the current `.superpattern` file, or *Untitled project*. Hover to see the full path. |
 | **RACK** | **+ ADD DEVICE ▾** | Adds a device of the chosen type at the bottom of the rack. |
 | | **Collapse all / Expand all** | Fold or unfold every device. |
-| **MIDI OUT** | Port | Where notes go. *None*, *SuperPattern Out (virtual)* (macOS and Linux), or any MIDI output on your computer (IAC Driver bus, loopMIDI port, hardware interface…). |
-| | **To host** | Also send notes to the plugin's own MIDI output, for hosts that can route it (Ableton Live, Bitwig, Reaper…). **Keep it off in MPC Beats**, where it reaches only the selected track. |
-| **VIEW** | **Timeline** | Turns on song mode and shows the [timeline](#timeline-song-mode) at the bottom of the window. Off: every device plays its selected pattern, as before. |
-| | Status | What drives playback (`▶ MIDI clock`, `▶ host`, `▶ internal` or `■ stopped`), the current BPM, and how many devices are playing. |
+| **OPTIONS** | **Timeline** | Turns on song mode and shows the [timeline](#timeline-song-mode) at the bottom of the window. Off: every device plays its selected pattern, as before. |
 | | **⚙ Settings** | Preview options (and the audio / MIDI device settings in the standalone app). See [Settings](#settings). |
+| **STATUS** | | What drives playback (`▶ MIDI clock`, `▶ host`, `▶ internal` or `■ stopped`), the current BPM, and how many devices are playing. |
 
 ### How playback is chosen
 
 SuperPattern picks the first source in this list that applies:
 
-1. **MIDI clock** on SYNC IN is running (needs SYNC on).
+1. **MIDI clock** on MIDI IN is running (needs SYNC on).
 2. The **host** is playing (needs SYNC on). This includes hosts that only move the song position without saying "playing".
 3. **PLAY ALL** is on, using the internal BPM.
 4. Otherwise, only devices started with **RUN** play, each from its own beginning, at the current tempo.
@@ -469,7 +469,7 @@ In the **standalone app**, the menu also has **Audio / MIDI device settings…**
 Check that **MIDI OUT** is set, that the receiving track listens to that port and to the device's **CH**, and that the device isn't **BYPASS**ed or muted with **Pattern**. Press **RUN** on the device to test it without the host.
 
 **It only plays when I press RUN, not with my host's Play.**
-Your host probably doesn't send transport to plugins (MPC Beats doesn't). Use MIDI clock: set the host to send **MIDI Clock** to a port and choose that port in **SYNC IN**. See [MPC_BEATS.md](MPC_BEATS.md).
+Your host probably doesn't send transport to plugins (MPC Beats doesn't). Use MIDI clock: set the host to send **MIDI Clock** to a port and choose that port in **MIDI IN**. See [MPC_BEATS.md](MPC_BEATS.md).
 
 **Notes play twice.**
 **To host** is on and you also use a MIDI port that leads to the same track. Turn one of them off.
