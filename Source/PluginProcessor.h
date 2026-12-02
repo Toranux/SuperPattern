@@ -2,6 +2,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_audio_devices/juce_audio_devices.h>
 #include "Device.h"
+#include "SongExport.h"
 
 class SuperPatternProcessor : public juce::AudioProcessor,
                               public juce::MidiInputCallback,
@@ -90,6 +91,9 @@ public:
     std::atomic<int>    timeSigNum { 4 }, timeSigDen { 4 };
     double barBeats() const { return timeSigNum.load() * 4.0 / juce::jmax (1, timeSigDen.load()); }
     double songLength() const;                       // the longest track, in beats
+    /** What a MIDI export of the timeline plays: the song from bar 1 to its end, at the
+        current tempo (a loop that plays forever is exported once). */
+    sp::songexport::Settings songExportSettings() const;
     /** Tracks without clips get one clip of the device's current pattern. */
     void seedEmptyTracks();
 

@@ -108,6 +108,7 @@ For **bass lines, leads and arpeggios**. You don't place notes one by one. You s
 - **Value lanes** under a track change settings per clip: **MIDI volume (CC 7)** for every device, plus gate, velocity, shuffle, flam, swing, accent, glide, key, octave or mute.
 - **Loop section** with draggable start and end in the ruler: the song plays from bar 1, then loops that section **forever or N times** and goes on. An optional **END** marker stops the song. Follows MIDI clock, the host or PLAY ALL, and **HOST** fits the loop into the host's loop range.
 - **Drag the playhead** in the ruler to play from any bar, or to jump there while playing.
+- **MIDI export** of the whole song (one file, or one per device), to drag or save into your DAW.
 
 ### Transport & sync
 ![Toolbar](docs/images/toolbar.png)
@@ -121,7 +122,7 @@ For **bass lines, leads and arpeggios**. You don't place notes one by one. You s
 - **MIDI OUT**: send to any MIDI port, for example the macOS **IAC Driver**, **loopMIDI** on Windows, or hardware.
 - **Virtual port** `SuperPattern Out` (macOS and Linux). It is created automatically, so other apps can pick it as an input.
 - **To host**: also send notes on the plugin's own MIDI output, for hosts that route plugin MIDI.
-- **SYNC IN**: the port to take MIDI clock from.
+- **MIDI IN**: the port to take MIDI clock from.
 
 ### Projects
 - **PROJECT ▾** menu: New, Open…, Save, Save as…, and a list of the **20 most recent projects**.
@@ -179,7 +180,7 @@ MPC Beats can't route a plugin's MIDI output to another track, and it doesn't te
    - next to *IAC Driver Bus 1* under **Input Ports**, turn **GLOBAL** off and **TRACK** on,
    - under **Output Ports**, turn **SYNC** on for *IAC Driver Bus 1*,
    - set **Sync Output** to **MIDI Clock**.
-3. In SuperPattern, set **MIDI OUT** and **SYNC IN** to *IAC Driver Bus 1* and turn **To host** off.
+3. In SuperPattern, set **MIDI OUT** and **MIDI IN** to *IAC Driver Bus 1* and turn **To host** off.
 4. On each instrument track, set **Input Port** to *IAC Driver Bus 1*, set **Input Ch** to the device's channel, and set **Monitor** to **Merge**.
 
 The step-by-step guide, with plugin vs standalone and troubleshooting, is in **[docs/MPC_BEATS.md](docs/MPC_BEATS.md)**.

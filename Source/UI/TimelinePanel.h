@@ -31,7 +31,14 @@ public:
     void zoomToFit();
     bool followPlayhead = true;
 
+    // MIDI export: while on, every track has a checkbox in its header
+    void setExportMode (bool);
+    bool isExportMode() const { return exportMode; }
+    std::vector<const Device*> exportDevices() const;   // the ticked ones, top to bottom
+    int numTracks() const;
+
     std::function<void()> onScrollChanged;   // also called when the content size changes
+    std::function<void()> onExportChanged;   // export mode or a checkbox changed
 
     void paint (juce::Graphics&) override;
     void mouseMove (const juce::MouseEvent&) override;
@@ -51,7 +58,7 @@ private:
         int y = 0, h = 0;         // content coordinates (before scrolling)
     };
 
-    enum class Part { none, header, headerAdd, headerClose, ruler, loopStart, loopEnd, loopBand, endMarker,
+    enum class Part { none, header, headerAdd, headerClose, headerCheck, ruler, loopStart, loopEnd, loopBand, endMarker,
                       clip, clipEdge, ghost, empty };
     struct Hit
     {
@@ -107,6 +114,24 @@ private:
     int dragRow = -1, dragClip = -1, dragTarget = -1;
     bool dragMoved = false;
     Hit hover;
+
+    bool exportMode = false;
+    std::vector<const Device*> exportOff;   // devices not ticked
+    bool exported (const Device& d) const { return std::find (exportOff.begin(), exportOff.end(), &d) == exportOff.end(); }
+};
+
+//==============================================================================
+/** Drag the exported MIDI file(s) out of the app (onto a DAW track, the Finder ...). */
+class SongDragArea : public juce::Component,
+                     public juce::SettableTooltipClient
+{
+public:
+    std::function<juce::StringArray()> makeFiles;   // writes the files, returns their paths
+    void paint (juce::Graphics&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override { dragging = false; }
+private:
+    bool dragging = false;
 };
 
 //==============================================================================
@@ -118,7 +143,7 @@ public:
     explicit TimelinePanel (SuperPatternProcessor&);
 
     static constexpr int gripHeight = 8;
-    static constexpr int barHeight  = 30;
+    static constexpr int barHeight  = 50;
 
     void refresh();
     std::function<void (int)> onHeightDragged;   // the height the user wants
@@ -140,6 +165,17 @@ private:
     juce::TextButton loopBtn { "LOOP" }, hostBtn { "HOST" }, endBtn { "END" }, followBtn { "FOLLOW" }, zoomOutBtn, zoomInBtn, fitBtn { "FIT" };
     juce::Slider repeatSlider;   // passes of the loop, 0 = forever
     juce::Label infoLbl;
+    std::vector<group::Box> groups;
+
+    // MIDI export
+    juce::TextButton exportBtn { "EXPORT" }, oneFileBtn { "ONE FILE" }, perTrackBtn { "PER TRACK" }, saveBtn;
+    SongDragArea dragArea;
+    std::unique_ptr<juce::FileChooser> chooser;
+    bool exportOneFile = true;
+    void updateExportControls();
+    juce::String exportFileName() const;
+    juce::StringArray writeExport (const juce::File& fileOrFolder) const;   // one file, or one per track in the folder
+    void saveExport();
     int dragStartHeight = 0, dragStartScreenY = 0;
     bool draggingGrip = false;
 };

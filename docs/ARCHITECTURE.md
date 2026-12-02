@@ -31,7 +31,7 @@ tools/RenderScreenshots.cpp   Renders docs/images
  edits std::atomic fields  ───────▶  reads atomics, renders devices  ───▶  MidiOutput background thread
  add/remove/move devices             (lock-free: slots[] of Device*)        (IAC / loopMIDI / virtual)
  open/close MIDI ports               try-lock on the output port
- project files, recent list          ◀── handleIncomingMidiMessage ◀── SYNC IN port (clock)
+ project files, recent list          ◀── handleIncomingMidiMessage ◀── MIDI IN port (clock)
 ```
 
 Rules:
@@ -46,7 +46,7 @@ Rules:
 
 `processBlock` works out one transport position per block, from the first source in this order:
 
-1. **MIDI clock** on SYNC IN, when SYNC is on and ticks arrive within the last 500 ms. Start resets the position to 0. The position follows the tick count, with small corrections and a snap on jumps. Tempo is the averaged tick interval.
+1. **MIDI clock** on MIDI IN, when SYNC is on and ticks arrive within the last 500 ms. Start resets the position to 0. The position follows the tick count, with small corrections and a snap on jumps. Tempo is the averaged tick interval.
 2. **Host**, when SYNC is on. "Playing" means `isPlaying`, **or the song position moving for 2 blocks** (hosts like MPC never report playing). Steps missed while detecting this are caught up.
 3. **PLAY ALL**: the internal position at the internal BPM.
 
@@ -65,6 +65,7 @@ With **Timeline** on, the processor renders each device through `Device::renderT
 - At the end marker, PLAY ALL is switched off; with MIDI clock or the host the devices are just silent. When the transport stops, `Device::resetTimeline` clears the values and sends CC 7 = 100 if the timeline changed the volume.
 - `renderTimeline` cuts the block into half-open segments at clip boundaries, loop jumps and the end, and calls `renderPattern (p, from, to, originPpq)` for each. `originPpq` is the transport time of the clip's first step, so a clip starts at its pattern's first step (and resumes mid-pattern when a loop starts inside it). After its last clip a track keeps playing that clip.
 - Clip values go into `Device::automation[]` at each segment; devices read their settings through `automated (param, ownValue)`. Volume (parameter 0) is sent as CC 7 when it changes. Turning the timeline off clears the values.
+- MIDI export (`SongExport.*`) copies each device (`saveState` into a fresh instance from the registry), then runs `renderTimeline` offline over the song at 48 kHz and writes the events to a format-1 file (960 ticks per quarter). The live device is never touched, so export works while playing. `exportSong()` makes the loop finite (∞ = one pass) and sets the end.
 - A device takes part by overriding `numPatterns`, `patternBeats`, `currentPattern`, `followTimeline`, `renderPattern` and `getParams` (parameter ids are stored in projects).
 
 ## State and files

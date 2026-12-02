@@ -36,6 +36,20 @@ public:
     juce::Font getTextButtonFont (juce::TextButton&, int h) override;
 };
 
+/** Toolbar groups: related controls sit together in a small box with a title on top. */
+namespace group
+{
+    constexpr int titleHeight = 13;
+    constexpr int pad = 5;
+    struct Box { juce::Rectangle<int> bounds; juce::String title; };
+
+    /** Takes a box with room for `innerWidth` of controls from the left (or the right) of
+        `row`, which is as tall as a box. Returns the area for the controls. */
+    juce::Rectangle<int> take (juce::Rectangle<int>& row, int innerWidth, const juce::String& title,
+                               std::vector<Box>& out, bool fromRight = false, int gap = 8);
+    void paint (juce::Graphics&, const std::vector<Box>&);
+}
+
 void styleLabel (juce::Label&, const juce::String& text);
 void styleKnob (juce::Slider&, double lo, double hi, double step, const juce::String& suffix);
 juce::String utf8 (const char*);

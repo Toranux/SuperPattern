@@ -72,6 +72,7 @@ juce_add_plugin(SuperPattern
 set(SP_ENGINE_SOURCES
     Source/PluginProcessor.cpp
     Source/Timeline.cpp
+    Source/SongExport.cpp
     Source/DeviceRegistry.cpp
     Source/DrumSequencer.cpp
     Source/MelodySequencer.cpp)

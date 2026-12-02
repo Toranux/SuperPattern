@@ -57,6 +57,12 @@ void TimelineView::buildRows()
     }
     contentHeight = y;
 
+    // Forget devices that left the rack (their address may be reused by a new one)
+    const auto devices = proc.getDevices();
+    exportOff.erase (std::remove_if (exportOff.begin(), exportOff.end(), [&] (const Device* d)
+                     { return std::find (devices.begin(), devices.end(), d) == devices.end(); }),
+                     exportOff.end());
+
     bool selectionAlive = false;
     for (auto& r : rows)
         selectionAlive = selectionAlive || r.device == selDevice;
@@ -139,6 +145,30 @@ int TimelineView::playingClipOf (const Device& d) const
         if (pos < s[(size_t) i + 1])
             return i;
     return n - 1;   // after its end the last clip keeps going
+}
+
+void TimelineView::setExportMode (bool on)
+{
+    exportMode = on;
+    repaint();
+    if (onExportChanged) onExportChanged();
+}
+
+std::vector<const Device*> TimelineView::exportDevices() const
+{
+    std::vector<const Device*> r;
+    for (const auto& row : rows)
+        if (row.lane < 0 && exported (*row.device))
+            r.push_back (row.device);
+    return r;
+}
+
+int TimelineView::numTracks() const
+{
+    int n = 0;
+    for (const auto& row : rows)
+        n += row.lane < 0 ? 1 : 0;
+    return n;
 }
 
 void TimelineView::refresh()
@@ -238,6 +268,11 @@ void TimelineView::paint (juce::Graphics& g)
             const int playing = playingClipOf (*r.device);
             if (r.lane < 0) paintTrack (g, r, playing);
             else            paintLane (g, r, playing);
+            if (exportMode && ! exported (*r.device))
+            {
+                g.setColour (col::bg.withAlpha (0.6f));
+                g.fillRect (headerWidth, top, getWidth() - headerWidth, r.h);
+            }
             g.setColour (col::bg);
             g.fillRect (headerWidth, top + r.h - 1, getWidth() - headerWidth, 1);
         }
@@ -561,6 +596,25 @@ void TimelineView::paintHeaders (juce::Graphics& g)
             g.fillRect (area.getX(), area.getY() + 1, 4, area.getHeight() - 2);
 
             auto text = area.withTrimmedLeft (12).withTrimmedRight (32);
+            if (exportMode)
+            {
+                const bool on = exported (d);
+                auto box = juce::Rectangle<float> (12.0f, (float) top + (float) (r.h - 16) / 2.0f, 16.0f, 16.0f);
+                g.setColour (on ? col::warm : col::panelHi);
+                g.fillRoundedRectangle (box, 3.0f);
+                g.setColour (hot && hover.part == Part::headerCheck ? col::text : col::dim);
+                g.drawRoundedRectangle (box, 3.0f, 1.0f);
+                if (on)
+                {
+                    juce::Path tick;
+                    tick.startNewSubPath (box.getX() + 3.5f, box.getCentreY());
+                    tick.lineTo (box.getX() + 7.0f, box.getBottom() - 4.0f);
+                    tick.lineTo (box.getRight() - 3.5f, box.getY() + 4.0f);
+                    g.setColour (col::bg);
+                    g.strokePath (tick, juce::PathStrokeType (2.0f));
+                }
+                text.removeFromLeft (22);
+            }
             g.setColour (col::text);
             g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
             g.drawText (d.name, text.removeFromTop (r.h / 2 + 3).withTrimmedTop (3), juce::Justification::bottomLeft, true);
@@ -639,6 +693,8 @@ TimelineView::Hit TimelineView::hitAt (juce::Point<int> p) const
     if (p.x < headerWidth)
     {
         h.part = Part::header;
+        if (exportMode && r.lane < 0 && p.x < headerWidth - 30)
+            h.part = Part::headerCheck;
         if (r.lane < 0 && juce::Rectangle<int> (headerWidth - 30, top, 28, r.h).contains (p))
             h.part = Part::headerAdd;
         if (r.lane >= 0 && juce::Rectangle<int> (headerWidth - 30, top, 28, r.h).contains (p))
@@ -965,6 +1021,7 @@ void TimelineView::mouseMove (const juce::MouseEvent& e)
         case Part::headerAdd:   cursor = juce::MouseCursor::PointingHandCursor; tip = "Show a value lane (volume, gate, velocity ...)"; break;
         case Part::headerClose: cursor = juce::MouseCursor::PointingHandCursor; tip = "Hide this lane (its values are kept)"; break;
         case Part::header:      tip = "Right-click for track options"; break;
+        case Part::headerCheck: cursor = juce::MouseCursor::PointingHandCursor; tip = "Include this track in the MIDI export"; break;
         case Part::loopStart:   cursor = juce::MouseCursor::LeftRightResizeCursor; tip = "Loop start: drag to move (snaps to bars, Shift: beats). Double-click: bar 1"; break;
         case Part::loopEnd:     cursor = juce::MouseCursor::LeftRightResizeCursor; tip = "Loop end: drag to move (snaps to bars, Shift: beats). Double-click: end of the song"; break;
         case Part::loopBand:    cursor = juce::MouseCursor::DraggingHandCursor; tip = "Drag to move the loop. Right-click for loop options"; break;
@@ -1026,6 +1083,15 @@ void TimelineView::mouseDown (const juce::MouseEvent& e)
     const auto& r = rows[(size_t) h.row];
     auto& d = *r.device;
 
+    if (h.part == Part::headerCheck)
+    {
+        if (exported (d)) exportOff.push_back (&d);
+        else              exportOff.erase (std::remove (exportOff.begin(), exportOff.end(), &d), exportOff.end());
+        repaint();
+        if (onExportChanged) onExportChanged();
+        return;
+    }
+
     if (e.mods.isPopupMenu())
     {
         if (h.part == Part::header || h.part == Part::headerAdd)  showTrackMenu (d);
@@ -1080,7 +1146,7 @@ void TimelineView::mouseDown (const juce::MouseEvent& e)
                 selectOnDevice (d, d.track.patternOf (h.clip));
             }
             break;
-        case Part::header:
+        case Part::header: case Part::headerCheck:
         case Part::none:
         case Part::ruler:
         case Part::loopStart:
@@ -1146,7 +1212,7 @@ void TimelineView::mouseDrag (const juce::MouseEvent& e)
             case Part::endMarker:
                 proc.endPosition = juce::jmax (unit, beat);
                 break;
-            case Part::none: case Part::header: case Part::headerAdd: case Part::headerClose: case Part::ruler:
+            case Part::none: case Part::header: case Part::headerAdd: case Part::headerClose: case Part::headerCheck: case Part::ruler:
             case Part::clip: case Part::clipEdge: case Part::ghost: case Part::empty:
                 break;
         }
@@ -1225,7 +1291,7 @@ void TimelineView::mouseDoubleClick (const juce::MouseEvent& e)
         case Part::loopEnd:   proc.loopEnd = -1.0;    repaint(); return;   // follows the song end again
         case Part::endMarker: proc.endPosition = -1.0; repaint(); return;
         case Part::ruler:     movePlayhead (0.0);      return;
-        case Part::none: case Part::header: case Part::headerAdd: case Part::headerClose:
+        case Part::none: case Part::header: case Part::headerAdd: case Part::headerClose: case Part::headerCheck:
         case Part::loopBand: case Part::clip: case Part::clipEdge: case Part::ghost: case Part::empty:
             break;
     }
@@ -1343,10 +1409,145 @@ TimelinePanel::TimelinePanel (SuperPatternProcessor& p) : proc (p), view (p)
     for (auto* b : { &zoomOutBtn, &zoomInBtn, &fitBtn })
         addAndMakeVisible (*b);
 
+    // MIDI export
+    exportBtn.setClickingTogglesState (true);
+    exportBtn.setColour (juce::TextButton::buttonOnColourId, col::warm.withAlpha (0.8f));
+    exportBtn.setTooltip ("Export the song as MIDI: tick the tracks, then drag the file out or save it");
+    exportBtn.onClick = [this] { view.setExportMode (exportBtn.getToggleState()); };
+    addAndMakeVisible (exportBtn);
+
+    for (auto* b : { &oneFileBtn, &perTrackBtn })
+    {
+        b->setClickingTogglesState (true);
+        b->setRadioGroupId (4711);
+        b->setColour (juce::TextButton::buttonOnColourId, col::soft);
+        addChildComponent (*b);
+    }
+    oneFileBtn.setConnectedEdges (juce::Button::ConnectedOnRight);
+    perTrackBtn.setConnectedEdges (juce::Button::ConnectedOnLeft);
+    oneFileBtn.setToggleState (true, juce::dontSendNotification);
+    oneFileBtn.setTooltip ("One MIDI file with a track per device");
+    perTrackBtn.setTooltip ("A MIDI file per device, named after it");
+    oneFileBtn.onClick  = [this] { exportOneFile = oneFileBtn.getToggleState(); updateExportControls(); };
+    perTrackBtn.onClick = [this] { exportOneFile = ! perTrackBtn.getToggleState(); updateExportControls(); };
+
+    dragArea.makeFiles = [this]
+    {
+        const auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("SuperPattern MIDI");
+        folder.deleteRecursively();
+        return writeExport (exportOneFile ? folder.getChildFile (exportFileName()) : folder);
+    };
+    addChildComponent (dragArea);
+
+    saveBtn.setButtonText (utf8 ("SAVE\xe2\x80\xa6"));
+    saveBtn.onClick = [this] { saveExport(); };
+    addChildComponent (saveBtn);
+
+    view.onExportChanged = [this] { updateExportControls(); resized(); };
+    updateExportControls();
+
     infoLbl.setJustificationType (juce::Justification::centredRight);
     infoLbl.setFont (juce::FontOptions (12.0f));
     infoLbl.setColour (juce::Label::textColourId, col::dim);
     addAndMakeVisible (infoLbl);
+}
+
+//==============================================================================
+// MIDI export
+void SongDragArea::paint (juce::Graphics& g)
+{
+    auto r = getLocalBounds().toFloat().reduced (0.5f);
+    const bool on = isEnabled();
+    g.setColour (col::panelHi);
+    g.fillRoundedRectangle (r, 4.0f);
+    g.setColour ((on ? col::warm : col::dim).withAlpha (0.7f));
+    g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.0f);
+    g.setColour (on ? col::text : col::dim);
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.drawText ("DRAG", getLocalBounds(), juce::Justification::centred);
+}
+
+void SongDragArea::mouseDrag (const juce::MouseEvent& e)
+{
+    if (dragging || e.getDistanceFromDragStart() < 6 || ! makeFiles)
+        return;
+    dragging = true;
+    const auto files = makeFiles();
+    if (! files.isEmpty())
+        juce::DragAndDropContainer::performExternalDragDropOfFiles (files, false, this);
+}
+
+juce::String TimelinePanel::exportFileName() const
+{
+    auto name = proc.getProjectFile().getFileNameWithoutExtension();
+    if (name.isEmpty())
+        name = "SuperPattern song";
+    return juce::File::createLegalFileName (name) + ".mid";
+}
+
+juce::StringArray TimelinePanel::writeExport (const juce::File& where) const
+{
+    juce::StringArray paths;
+    const auto devices = view.exportDevices();
+    if (devices.empty())
+        return paths;
+    const auto settings = proc.songExportSettings();
+    if (exportOneFile)
+    {
+        if (songexport::writeOneFile (devices, settings, where))
+            paths.add (where.getFullPathName());
+    }
+    else
+    {
+        for (const auto& f : songexport::writeSeparateFiles (devices, settings, where))
+            paths.add (f.getFullPathName());
+    }
+    return paths;
+}
+
+void TimelinePanel::saveExport()
+{
+    juce::Component::SafePointer<TimelinePanel> self (this);
+    const auto music = juce::File::getSpecialLocation (juce::File::userMusicDirectory);
+    if (exportOneFile)
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Export the song as MIDI", music.getChildFile (exportFileName()), "*.mid");
+        chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles
+                                | juce::FileBrowserComponent::warnAboutOverwriting,
+                              [self] (const juce::FileChooser& fc)
+                              {
+                                  const auto f = fc.getResult();
+                                  if (self != nullptr && f != juce::File())
+                                      self->writeExport (f.withFileExtension ("mid"));
+                              });
+    }
+    else
+    {
+        chooser = std::make_unique<juce::FileChooser> ("Choose a folder for the MIDI files (one per track; files with the same names are replaced)", music);
+        chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                              [self] (const juce::FileChooser& fc)
+                              {
+                                  const auto f = fc.getResult();
+                                  if (self != nullptr && f.isDirectory())
+                                      self->writeExport (f);
+                              });
+    }
+}
+
+void TimelinePanel::updateExportControls()
+{
+    const bool on = view.isExportMode();
+    exportBtn.setToggleState (on, juce::dontSendNotification);
+    for (juce::Component* c : { (juce::Component*) &oneFileBtn, (juce::Component*) &perTrackBtn, (juce::Component*) &dragArea, (juce::Component*) &saveBtn })
+        c->setVisible (on);
+
+    const int n = (int) view.exportDevices().size();
+    dragArea.setEnabled (n > 0);
+    saveBtn.setEnabled (n > 0);
+    const auto what = exportOneFile ? juce::String ("one MIDI file") : juce::String (n) + (n == 1 ? " MIDI file" : " MIDI files");
+    dragArea.setTooltip ("Drag " + what + " of the song out (onto a DAW track, the desktop ...)");
+    saveBtn.setTooltip ("Save " + what + " of the song");
+    dragArea.repaint();
 }
 
 void TimelinePanel::refresh()
@@ -1390,6 +1591,15 @@ void TimelinePanel::refresh()
             s << "   loop " << pass << (passes > 0 ? " / " + juce::String (passes) : juce::String());
         s << utf8 ("   \xe2\x96\xb6 bar ") << (int) (pos / bar) + 1 << "." << (int) std::fmod (pos, bar) + 1;
     }
+    if (view.isExportMode())
+    {
+        const auto settings = proc.songExportSettings();
+        const int n = (int) view.exportDevices().size();
+        s = "Export: " + juce::String (n) + " of " + juce::String (view.numTracks()) + " tracks, "
+            + bars (songexport::lengthBeats (settings.song) / bar) + " bars";
+        if (proc.timelineLoop.load() && proc.currentSong().looping() && proc.currentSong().loopCount == 0)
+            s << utf8 (" (\xe2\x88\x9e loop: once)");
+    }
     infoLbl.setText (s, juce::dontSendNotification);
 }
 
@@ -1408,30 +1618,49 @@ void TimelinePanel::paint (juce::Graphics& g)
     g.setColour (col::text);
     g.setFont (juce::FontOptions (13.0f, juce::Font::bold));
     g.drawText ("TIMELINE", 14, gripHeight, 100, barHeight, juce::Justification::centredLeft);
+    group::paint (g, groups);
 }
 
 void TimelinePanel::resized()
 {
     auto r = getLocalBounds().withTrimmedTop (gripHeight);
-    auto bar = r.removeFromTop (barHeight).reduced (8, 4);
+    auto bar = r.removeFromTop (barHeight).reduced (8, 0).withTrimmedTop (2).withTrimmedBottom (5);
     bar.removeFromLeft (100);
-    loopBtn.setBounds (bar.removeFromLeft (64));
-    bar.removeFromLeft (4);
-    repeatSlider.setBounds (bar.removeFromLeft (92));
-    bar.removeFromLeft (4);
-    hostBtn.setBounds (bar.removeFromLeft (70));
-    bar.removeFromLeft (6);
-    endBtn.setBounds (bar.removeFromLeft (56));
-    bar.removeFromLeft (16);
-    followBtn.setBounds (bar.removeFromLeft (72));
-    bar.removeFromLeft (16);
-    zoomOutBtn.setBounds (bar.removeFromLeft (28));
-    bar.removeFromLeft (2);
-    zoomInBtn.setBounds (bar.removeFromLeft (28));
-    bar.removeFromLeft (6);
-    fitBtn.setBounds (bar.removeFromLeft (44));
-    bar.removeFromLeft (12);
-    infoLbl.setBounds (bar);
+    groups.clear();
+
+    auto loop = group::take (bar, 54 + 4 + 92 + 4 + 78, "LOOP", groups);
+    loopBtn.setBounds (loop.removeFromLeft (54));
+    loop.removeFromLeft (4);
+    repeatSlider.setBounds (loop.removeFromLeft (92));
+    loop.removeFromLeft (4);
+    hostBtn.setBounds (loop);
+
+    endBtn.setBounds (group::take (bar, 50, "SONG", groups));
+
+    auto viewBox = group::take (bar, 66 + 6 + 26 + 2 + 26 + 4 + 40, "VIEW", groups);
+    followBtn.setBounds (viewBox.removeFromLeft (66));
+    viewBox.removeFromLeft (6);
+    zoomOutBtn.setBounds (viewBox.removeFromLeft (26));
+    viewBox.removeFromLeft (2);
+    zoomInBtn.setBounds (viewBox.removeFromLeft (26));
+    viewBox.removeFromLeft (4);
+    fitBtn.setBounds (viewBox);
+
+    const bool exporting = view.isExportMode();
+    auto ex = group::take (bar, exporting ? 66 + 6 + 70 + 78 + 6 + 62 + 4 + 62 : 66, "MIDI EXPORT", groups);
+    exportBtn.setBounds (ex.removeFromLeft (66));
+    if (exporting)
+    {
+        ex.removeFromLeft (6);
+        oneFileBtn.setBounds (ex.removeFromLeft (70));
+        perTrackBtn.setBounds (ex.removeFromLeft (78));
+        ex.removeFromLeft (6);
+        dragArea.setBounds (ex.removeFromLeft (62));
+        ex.removeFromLeft (4);
+        saveBtn.setBounds (ex.removeFromLeft (62));
+    }
+
+    infoLbl.setBounds (bar.withTrimmedTop (group::titleHeight));
 
     const int sb = 10;
     hbar.setBounds (r.getX() + TimelineView::headerWidth, r.getBottom() - sb, r.getWidth() - TimelineView::headerWidth - sb, sb);

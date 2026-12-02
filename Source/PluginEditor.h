@@ -75,7 +75,8 @@ private:
     juce::TooltipWindow tooltipWindow { this, 700 };
 
     int blink = 0;
-    static constexpr int toolbarHeight = 96;
+    std::vector<sp::ui::group::Box> groups;   // toolbar boxes
+    static constexpr int toolbarHeight = 112;
     static constexpr int minWidth = 1240, minHeight = 420;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SuperPatternEditor)
