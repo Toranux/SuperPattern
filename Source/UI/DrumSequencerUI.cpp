@@ -580,9 +580,9 @@ void DrumSequencerBody::resized()
     // dynamic button lines up with its velocity slider.
     boxes.clear();
     const int top = 14, boxY = 12, boxH = 108;
-    auto addBox = [&] (int x, int w, const char* title)
+    auto addBox = [&] (int x, int w, const char* title, inset::Surface surface = inset::Surface::dark)
     {
-        boxes.push_back ({ { x, boxY, w, boxH }, title });
+        boxes.push_back ({ { x, boxY, w, boxH }, title, surface });
         return inset::content (boxes.back().bounds);
     };
 
@@ -607,7 +607,7 @@ void DrumSequencerBody::resized()
         pageBtns[i].setBounds (x, top + 18 + i * 22, 70, 21);
     x += 82;
 
-    auto shuffle = addBox (x, 2 * inset::pad + 76, "SHUFFLE");
+    auto shuffle = addBox (x, 2 * inset::pad + 76, "SHUFFLE", inset::Surface::steel);
     shuffleBtn.setBounds (shuffle.removeFromTop (26));
     shuffleKnob.setBounds (shuffle.withTrimmedTop (2).withSizeKeepingCentre (64, shuffle.getHeight() - 2));
     x += 88 + 12;
@@ -620,7 +620,7 @@ void DrumSequencerBody::resized()
     gateKnob.setBounds (x, top + 46, 64, 58);
     x += 76;
 
-    auto dyn = addBox (x, getWidth() - 14 - x, "DYNAMICS  /  VELOCITY");
+    auto dyn = addBox (x, getWidth() - 14 - x, "DYNAMICS  /  VELOCITY", inset::Surface::steel);
     juce::Slider* vel[] = { &velHard, &velMed, &velSoft };
     for (int i = 0; i < 3; ++i)
     {

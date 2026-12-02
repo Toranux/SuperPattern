@@ -56,7 +56,9 @@ namespace inset
 {
     constexpr int titleHeight = 14;
     constexpr int pad = 6;
-    struct Box { juce::Rectangle<int> bounds; juce::String title; };
+    /** Dark (recessed), or a faceplate: brushed metal in three shades, or wood. */
+    enum class Surface { dark, graphite, steel, aluminium, wood };
+    struct Box { juce::Rectangle<int> bounds; juce::String title; Surface surface = Surface::dark; };
 
     /** The area for the controls inside a box. */
     juce::Rectangle<int> content (juce::Rectangle<int> box);

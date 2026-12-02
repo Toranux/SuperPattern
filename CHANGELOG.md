@@ -23,7 +23,7 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 
 ### Toolbars
 - The main toolbar and the timeline toolbar group related controls in small labelled boxes on a grid whose edges line up: TRANSPORT, TEMPO, MIDI IN (CLOCK), MIDI OUT on top, PROJECT, RACK, OPTIONS, STATUS below; LOOP, SONG, VIEW, MIDI EXPORT in the timeline.
-- The drum and melody devices put a few related controls in small inset boxes: PATTERN, SHUFFLE and DYNAMICS / VELOCITY (drum), PATTERN, TONALITY and ARPEGGIO (melody). On the drum device each Hard / Medium / Soft button now sits next to its velocity slider.
+- The drum and melody devices put a few related controls in small inset boxes: PATTERN, SHUFFLE and DYNAMICS / VELOCITY (drum), PATTERN, TONALITY and ARPEGGIO (melody). On the drum device each Hard / Medium / Soft button now sits next to its velocity slider. Some boxes are brushed-metal plates (steel on the drum device, aluminium and graphite on the melody device).
 - Fixed: the "Audio / MIDI device settings…" menu item showed garbled characters instead of "…".
 
 ### Window

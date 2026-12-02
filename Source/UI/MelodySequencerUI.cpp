@@ -611,6 +611,10 @@ MelodySequencerBody::MelodySequencerBody (SuperPatternProcessor& p, MelodySequen
     arpModeBox.onChange = [this, onLooks] { pattern().arpMode = arpModeBox.getSelectedId() - 1; onLooks(); };
     addAndMakeVisible (arpModeBox);
     styleLabel (harmonyLbl, "NOTES FROM");  addAndMakeVisible (harmonyLbl);
+
+    // These sit on the metal boxes: brighter than the usual label colour.
+    for (auto* l : { &keyLbl, &octLbl, &harmonyLbl })
+        l->setColour (juce::Label::textColourId, col::text.withAlpha (0.85f));
     for (int i = 0; i < kNumHarmony; ++i)
         harmonyBox.addItem (kHarmonyNames[i], i + 1);
     harmonyBox.onChange = [this, onLooks] { pattern().harmony = harmonyBox.getSelectedId() - 1; onLooks(); };
@@ -843,9 +847,9 @@ void MelodySequencerBody::resized()
     // A few related controls sit in inset boxes: PATTERN, TONALITY and ARPEGGIO.
     boxes.clear();
     const int top = 14, boxY = 12, boxH = 122;
-    auto addBox = [&] (int x, int w, const char* title)
+    auto addBox = [&] (int x, int w, const char* title, inset::Surface surface = inset::Surface::dark)
     {
-        boxes.push_back ({ { x, boxY, w, boxH }, title });
+        boxes.push_back ({ { x, boxY, w, boxH }, title, surface });
         return inset::content (boxes.back().bounds);
     };
 
@@ -876,7 +880,7 @@ void MelodySequencerBody::resized()
     x += 136;
 
     const int mw = 45;
-    auto ton = addBox (x, 2 * inset::pad + 7 * mw - 3, "TONALITY");
+    auto ton = addBox (x, 2 * inset::pad + 7 * mw - 3, "TONALITY", inset::Surface::aluminium);
     const int tx = ton.getX(), ty0 = ton.getY() + 1;
     keyLbl.setBounds (tx, ty0, 30, 24);
     keyBox.setBounds (tx + 32, ty0, 64, 24);
@@ -888,7 +892,7 @@ void MelodySequencerBody::resized()
         modeBtns[i].setBounds (tx + (i - 7) * mw, ty0 + 62, i == kAtonal ? mw + 9 : mw - 3, 26);
     x += 2 * inset::pad + 7 * mw - 3 + 12;
 
-    auto arp = addBox (x, 2 * inset::pad + 158, "ARPEGGIO");
+    auto arp = addBox (x, 2 * inset::pad + 158, "ARPEGGIO", inset::Surface::graphite);
     const int ax = arp.getX(), ay = arp.getY() + 1;
     arpBtns[0].setBounds (ax, ay, 33, 26);
     for (int i = 1; i < kMaxArp; ++i)
