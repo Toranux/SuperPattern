@@ -281,7 +281,7 @@ void SuperPatternEditor::showSettingsMenu()
     juce::PopupMenu m;
     if (SuperPatternProcessor::showAudioSettings != nullptr)
     {
-        m.addItem (utf8 ("Audio / MIDI device settingsâ¦"), [] { if (SuperPatternProcessor::showAudioSettings) SuperPatternProcessor::showAudioSettings(); });
+        m.addItem (utf8 ("Audio / MIDI device settings\xe2\x80\xa6"), [] { if (SuperPatternProcessor::showAudioSettings) SuperPatternProcessor::showAudioSettings(); });
         m.addSeparator();
     }
     m.addSectionHeader ("Note preview");

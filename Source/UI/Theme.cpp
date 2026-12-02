@@ -123,4 +123,37 @@ void paint (juce::Graphics& g, const std::vector<Box>& boxes)
     }
 }
 } // namespace group
+
+//==============================================================================
+namespace inset
+{
+juce::Rectangle<int> content (juce::Rectangle<int> box)
+{
+    return box.withTrimmedTop (titleHeight + 1).reduced (pad, 0).withTrimmedBottom (pad);
+}
+
+void paint (juce::Graphics& g, const std::vector<Box>& boxes, juce::Colour accent)
+{
+    for (const auto& b : boxes)
+    {
+        const auto r = b.bounds.toFloat();
+        g.setColour (juce::Colour (0xff16181e));
+        g.fillRoundedRectangle (r, 5.0f);
+        // Recessed: a shadow along the top inside, a faint light edge along the bottom.
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.fillRect (r.getX() + 4.0f, r.getY() + 1.0f, r.getWidth() - 8.0f, 2.0f);
+        g.setColour (col::panelHi);
+        g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.05f));
+        g.fillRect (r.getX() + 5.0f, r.getBottom() - 1.0f, r.getWidth() - 10.0f, 1.0f);
+
+        const auto title = b.bounds.withHeight (titleHeight + 2).withTrimmedLeft (pad + 1).withTrimmedTop (1);
+        g.setColour (accent);
+        g.fillEllipse ((float) title.getX(), (float) title.getCentreY() - 2.5f, 5.0f, 5.0f);
+        g.setColour (col::text.withAlpha (0.75f));
+        g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+        g.drawText (b.title, title.withTrimmedLeft (9), juce::Justification::centredLeft, false);
+    }
+}
+} // namespace inset
 } // namespace sp::ui

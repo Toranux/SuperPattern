@@ -95,5 +95,6 @@ private:
     MidiDragArea dragArea;
     std::unique_ptr<juce::FileChooser> chooser;
     int blinkState = 0;
+    std::vector<inset::Box> boxes;
 };
 } // namespace sp::ui
