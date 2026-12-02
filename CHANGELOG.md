@@ -15,6 +15,10 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 - Random, Alter, Copy / Cut / Paste / Clear, Shift, Reverse, Double Length, Transpose, Octave, Clear Curve; Save .mid and Drag MIDI with notes and curve.
 - Timeline value lanes: volume, gate, velocity, shuffle, transpose and mute.
 
+### Same PATTERN box on every device
+- The drum, melody and mono devices now share one PATTERN box: **Bank A–D** on top, patterns **1–8** in one row, and a **Pattern on / off** button that says which it is. Only the colours follow each device.
+- The boxes along the top of each device now share the same top edge and height. The drum device is 14 px taller for it.
+
 ### Timeline (song mode)
 - New **Timeline** checkbox in the toolbar. It opens a panel at the bottom of the window with one track per device, and the tracks choose which pattern each device plays while the transport runs.
 - A track is a row of clips: a pattern (A1–D8) or a Rest bar, repeated 1–64 times. Clips are as long as their pattern, so when a pattern's length changes, its clips and everything after them move.

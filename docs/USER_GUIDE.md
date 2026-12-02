@@ -99,13 +99,13 @@ The first device type. It has 10 lanes (notes), up to 64 steps, and 32 patterns.
 
 ### Pattern area
 
-Three groups sit in small boxes: **PATTERN** (Pattern, 1–8, A–D), **SHUFFLE** (Shuffle and its amount) and **DYNAMICS / VELOCITY** (each level next to its velocity).
+Three groups sit in small boxes: **PATTERN** (Bank A–D, 1–8, Pattern on/off), **SHUFFLE** (Shuffle and its amount) and **DYNAMICS / VELOCITY** (each level next to its velocity).
 
 | Control | Description |
 |---|---|
-| **Pattern** | Pattern playback on/off. When off, the device keeps time but sends no notes, which is useful for muting a part in sync. |
+| **Bank A–D** | Choose a bank. Pick the bank first, then the pattern number. |
 | **1–8** | Select a pattern in the current bank. While playing, the change waits for the next bar, and the waiting pattern blinks. |
-| **A B C D** | Choose a bank. Pick the bank first, then the pattern number. |
+| **Pattern on / off** | Pattern playback on/off. When off, the device keeps time but sends no notes, which is useful for muting a part in sync. |
 | **STEPS** | Pattern length, 1–64. Steps past the length are kept, just not played. |
 | **Tie** | Long-note mode. See [Long notes](#long-notes-tie). |
 | **RESOLUTION** | How long one step is: 1/2, 1/4, 1/8, 1/16, 1/32, 1/64 and 1/128, plus triplet versions (T). |
@@ -197,7 +197,7 @@ The range is always **three octaves** and the scale always has **7 notes per oct
 
 ![Melody controls](images/melody-controls.png)
 
-Like the drum device: **Pattern** mutes playback, **1–8** and **A B C D** pick one of 32 patterns, and while playing the change waits for the next bar. Each pattern keeps its own loop: bars, rhythm, ties, arpeggio, harmony and melody.
+The PATTERN box is the same on every device: **Bank A–D** and **1–8** pick one of 32 patterns, **Pattern on / off** mutes playback, and while playing the change waits for the next bar. Each pattern keeps its own loop: bars, rhythm, ties, arpeggio, harmony and melody.
 
 ### Rhythm and Ties rings
 
@@ -560,7 +560,7 @@ In the **standalone app**, the menu also has **Audio / MIDI device settings…**
 ## FAQ
 
 **Nothing plays.**
-Check that **MIDI OUT** is set, that the receiving track listens to that port and to the device's **CH**, and that the device isn't **BYPASS**ed or muted with **Pattern**. Press **RUN** on the device to test it without the host.
+Check that **MIDI OUT** is set, that the receiving track listens to that port and to the device's **CH**, and that the device isn't **BYPASS**ed or muted with **Pattern on / off**. Press **RUN** on the device to test it without the host.
 
 **It only plays when I press RUN, not with my host's Play.**
 Your host probably doesn't send transport to plugins (MPC Beats doesn't). Use MIDI clock: set the host to send **MIDI Clock** to a port and choose that port in **MIDI IN**. See [MPC_BEATS.md](MPC_BEATS.md).

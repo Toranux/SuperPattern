@@ -86,6 +86,7 @@ set(SP_UI_SOURCES
     Source/UI/DrumSequencerUI.cpp
     Source/UI/MelodySequencerUI.cpp
     Source/UI/MonoSequencerUI.cpp
+    Source/UI/PatternSelector.cpp
     Source/UI/TimelinePanel.cpp)
 
 target_sources(SuperPattern PRIVATE ${SP_ENGINE_SOURCES} ${SP_UI_SOURCES} Source/SandboxAccess.cpp Source/StandaloneApp.cpp)

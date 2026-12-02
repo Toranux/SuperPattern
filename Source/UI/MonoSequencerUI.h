@@ -1,6 +1,7 @@
 #pragma once
 #include "DeviceComponent.h"
 #include "MelodySequencerUI.h"     // FileDragArea
+#include "PatternSelector.h"
 #include "../MonoSequencer.h"
 
 namespace sp::ui
@@ -101,9 +102,7 @@ private:
     MonoSequencer& seq;
 
     // PATTERN
-    juce::TextButton bankBtns[mono::kBanks], patternBtns[mono::kPerBank];
-    juce::TextButton enableBtn { "Playing" };
-    int bank = 0;
+    PatternSelector patternSelector;
 
     // STEPS
     juce::Slider lengthSlider;

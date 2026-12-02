@@ -70,7 +70,7 @@ Classic drum-machine step sequencers are fast and fun, but they are usually tied
 - **Flam**: turn on Flam to add a flam to new steps, or click the small dot above any step. **Flam time** is set in ms.
 - **Shuffle** is set per pattern, with an amount knob.
 - **Gate** sets the note length as a percentage of a step. On long notes, only the last step is shortened.
-- **Pattern** button mutes playback while the sequencer keeps running.
+- **Pattern on / off** mutes playback while the sequencer keeps running.
 - **Edit… menu**: copy, paste, clear, shift left/right, randomize and alter, for the whole pattern or only the selected lane. *Alter* moves notes around but keeps long notes in one piece.
 - **Save .mid / Drag MIDI**: export the current pattern as a MIDI file, or drag it straight into your DAW.
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "DeviceComponent.h"
+#include "PatternSelector.h"
 #include "../DrumSequencer.h"
 
 namespace sp::ui
@@ -55,7 +56,7 @@ class DrumSequencerBody : public DeviceBody
 public:
     DrumSequencerBody (SuperPatternProcessor&, DrumSequencer&);
 
-    int  getBodyHeight() const override { return 320; }
+    int  getBodyHeight() const override { return 334; }
     void refresh (int blink) override;
     void paintSummary (juce::Graphics&, juce::Rectangle<int>) override;
     void paint (juce::Graphics&) override;
@@ -70,10 +71,7 @@ private:
     SuperPatternProcessor& proc;
     DrumSequencer& seq;
 
-    juce::TextButton muteBtn { "Pattern" };
-    juce::TextButton patternBtns[drum::kPerBank];
-    juce::TextButton bankBtns[drum::kBanks];
-    int bank = 0;
+    PatternSelector patternSelector;
 
     juce::Slider stepsSlider;
     juce::ComboBox resolutionBox;
@@ -84,7 +82,7 @@ private:
     juce::TextButton tieBtn { "Tie" };
     juce::Slider flamKnob, shuffleKnob, gateKnob;
     juce::Slider velSoft, velMed, velHard;
-    juce::Label flamLbl, shuffleLbl, gateLbl, stepsLbl, resLbl, editLbl, dynLbl, velLbl, patLbl;
+    juce::Label flamLbl, shuffleLbl, gateLbl, stepsLbl, resLbl, editLbl, dynLbl, velLbl;
 
     juce::TextButton laneBtns[drum::kLanes];
     juce::Slider noteSlider;

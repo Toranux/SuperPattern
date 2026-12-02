@@ -406,6 +406,8 @@ void ValueLane::mouseDrag (const juce::MouseEvent& e)
 // Body
 MonoSequencerBody::MonoSequencerBody (SuperPatternProcessor& p, MonoSequencer& d)
     : proc (p), seq (d),
+      patternSelector (d.selectedPattern, d.pendingPattern, d.muted,
+                       [&d] (int i) { d.requestPattern (i); }, col::mono, col::warm),
       dragArea ([this]
       {
           const int pi = seq.selectedPattern.load();
@@ -421,26 +423,8 @@ MonoSequencerBody::MonoSequencerBody (SuperPatternProcessor& p, MonoSequencer& d
     };
 
     // PATTERN
-    for (int i = 0; i < kBanks; ++i)
-    {
-        bankBtns[i].setButtonText ("Bank " + juce::String::charToString ((juce::juce_wchar) ('A' + i)));
-        toggle (bankBtns[i], col::warm);
-        bankBtns[i].onClick = [this, i] { bank = i; refresh (blinkState); };
-        addAndMakeVisible (bankBtns[i]);
-    }
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        patternBtns[i].setButtonText (juce::String (i + 1));
-        toggle (patternBtns[i], col::mono);
-        patternBtns[i].onClick = [this, i] { seq.requestPattern (bank * kPerBank + i); refresh (blinkState); };
-        addAndMakeVisible (patternBtns[i]);
-    }
-    bank = seq.selectedPattern.load() / kPerBank;
-    enableBtn.setClickingTogglesState (true);
-    toggle (enableBtn, col::mono);
-    enableBtn.setTooltip ("Pattern on/off. Off: silent from now on, the sequencer keeps counting");
-    enableBtn.onClick = [this] { seq.muted = ! enableBtn.getToggleState(); refresh (blinkState); };
-    addAndMakeVisible (enableBtn);
+    patternSelector.onChange = [this] { refresh (blinkState); };
+    addAndMakeVisible (patternSelector);
 
     // STEPS
     lengthSlider.setSliderStyle (juce::Slider::IncDecButtons);
@@ -626,20 +610,8 @@ void MonoSequencerBody::repaintLanes()
 void MonoSequencerBody::refresh (int blink)
 {
     blinkState = blink;
-    const int p = seq.selectedPattern.load();
-    const int pending = seq.pendingPattern.load();
     auto& pat = pattern();
-
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setToggleState (i == bank, juce::dontSendNotification);
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        const int idx = bank * kPerBank + i;
-        const bool isPending = idx == pending && (blink / 8) % 2 == 0;
-        patternBtns[i].setToggleState (idx == p || isPending, juce::dontSendNotification);
-    }
-    enableBtn.setToggleState (! seq.muted.load(), juce::dontSendNotification);
-    enableBtn.setButtonText (seq.muted.load() ? "Pattern off" : "Pattern on");
+    patternSelector.refresh (blink);
 
     const int len = pat.length.load();
     lengthSlider.setValue (len, juce::dontSendNotification);
@@ -745,6 +717,8 @@ void MonoSequencerBody::showEditMenu()
 
 void MonoSequencerBody::paint (juce::Graphics& g)
 {
+    g.setColour (col::panelHi.withAlpha (0.35f));
+    g.fillRoundedRectangle (juce::Rectangle<float> (8, 8, (float) getWidth() - 16, 130), 6.0f);
     inset::paint (g, boxes, col::mono);
 }
 
@@ -762,12 +736,7 @@ void MonoSequencerBody::resized()
         return inset::content (boxes.back().bounds);
     };
 
-    auto pat = addBox (213, "PATTERN");
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setBounds (pat.getX() + i * 54, pat.getY(), 51, 22);
-    for (int i = 0; i < kPerBank; ++i)
-        patternBtns[i].setBounds (pat.getX() + i * 27, pat.getY() + 28, 24, 32);
-    enableBtn.setBounds (pat.getX(), pat.getY() + 68, 213, 26);
+    patternSelector.setBounds (addBox (PatternSelector::innerWidth, "PATTERN"));
 
     auto steps = addBox (112, "STEPS");
     lengthSlider.setBounds (steps.getX(), steps.getY(), 112, 30);

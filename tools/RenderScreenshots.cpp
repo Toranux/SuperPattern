@@ -205,7 +205,7 @@ int main (int argc, char** argv)
         ed->setVisible (true);
         ed->refreshNow();
         // the step grid sits at the lower part of the device
-        save (snapshot (*ed, { 10, 112 + 10 + 34 + 128, 1220, 186 }, scale), out.getChildFile ("steps-tie-flam.png"));
+        save (snapshot (*ed, { 10, 112 + 10 + 34 + 142, 1220, 186 }, scale), out.getChildFile ("steps-tie-flam.png"));
     }
 
     // 5. Melody Pattern Sequencer: one device on its own

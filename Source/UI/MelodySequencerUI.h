@@ -1,5 +1,6 @@
 #pragma once
 #include "DeviceComponent.h"
+#include "PatternSelector.h"
 #include "../MelodySequencer.h"
 
 namespace sp::ui
@@ -110,11 +111,7 @@ private:
     SuperPatternProcessor& proc;
     MelodySequencer& seq;
 
-    juce::TextButton muteBtn { "Pattern" };
-    juce::TextButton patternBtns[melody::kPerBank];
-    juce::TextButton bankBtns[melody::kBanks];
-    juce::Label patLbl;
-    int bank = 0;
+    PatternSelector patternSelector;
 
     RhythmRing rhythmRing, tiesRing;
     juce::Label rhythmLbl, tiesLbl;
