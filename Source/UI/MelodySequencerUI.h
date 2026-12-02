@@ -80,6 +80,7 @@ class FileDragArea : public juce::Component
 {
 public:
     explicit FileDragArea (std::function<juce::File()> make) : makeFile (std::move (make)) {}
+    juce::Colour colour = col::melody;   // border, in the device's colour
     void paint (juce::Graphics&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override { dragging = false; }

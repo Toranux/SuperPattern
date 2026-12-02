@@ -16,7 +16,9 @@ namespace
 
     juce::Colour deviceColour (const Device& d)
     {
-        return d.typeId == "melody-pattern" ? col::melody : col::accent;
+        if (d.typeId == "melody-pattern") return col::melody;
+        if (d.typeId == "mono-pattern")   return col::mono;
+        return col::accent;
     }
 
     juce::String clipLabel (const Clip& c)

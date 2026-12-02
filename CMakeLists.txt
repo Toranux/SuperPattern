@@ -75,7 +75,8 @@ set(SP_ENGINE_SOURCES
     Source/SongExport.cpp
     Source/DeviceRegistry.cpp
     Source/DrumSequencer.cpp
-    Source/MelodySequencer.cpp)
+    Source/MelodySequencer.cpp
+    Source/MonoSequencer.cpp)
 
 set(SP_UI_SOURCES
     Source/PluginEditor.cpp
@@ -84,6 +85,7 @@ set(SP_UI_SOURCES
     Source/UI/DeviceUIRegistry.cpp
     Source/UI/DrumSequencerUI.cpp
     Source/UI/MelodySequencerUI.cpp
+    Source/UI/MonoSequencerUI.cpp
     Source/UI/TimelinePanel.cpp)
 
 target_sources(SuperPattern PRIVATE ${SP_ENGINE_SOURCES} ${SP_UI_SOURCES} Source/SandboxAccess.cpp Source/StandaloneApp.cpp)

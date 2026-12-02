@@ -459,7 +459,7 @@ void FileDragArea::paint (juce::Graphics& g)
     auto r = getLocalBounds().toFloat().reduced (1.0f);
     g.setColour (col::panelHi);
     g.fillRoundedRectangle (r, 4.0f);
-    g.setColour (col::melody.withAlpha (0.6f));
+    g.setColour (colour.withAlpha (0.6f));
     g.drawRoundedRectangle (r.reduced (1.0f), 4.0f, 1.0f);
     g.setColour (col::text);
     g.setFont (juce::FontOptions (12.0f, juce::Font::bold));

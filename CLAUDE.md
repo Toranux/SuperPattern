@@ -36,6 +36,7 @@ Artefacts: `build/SuperPattern_artefacts/Release/{AU,VST3,Standalone}`.
 - `Source/DeviceRegistry.cpp` and `Source/UI/DeviceUIRegistry.cpp`: register new device types (engine and panel).
 - `Source/DrumSequencer.*` and `Source/UI/DrumSequencerUI.*`: the drum pattern device (10 lanes, 64 steps, 32 patterns, ties, flams).
 - `Source/MelodySequencer.*` and `Source/UI/MelodySequencerUI.*`: the melody device (rhythm + ties rings, tonality, harmony per bar, drawn contour, arpeggio; 32 patterns).
+- `Source/MonoSequencer.*` and `Source/UI/MonoSequencerUI.*`: the mono step device (note, tie, velocity and curve lanes per step, 1-32 steps, 32 patterns; curve goes out as CC / pitch bend / aftertouch).
 - `Source/Timeline.*` and `Source/UI/TimelinePanel.*`: song mode (per-device tracks of pattern clips + per-clip parameter values) and its bottom panel.
 - `Source/SongExport.*`: MIDI export of the timeline (offline render on device copies).
 - `Source/StandaloneApp.cpp`: custom Standalone app (native OS window). Enabled by `JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1`.

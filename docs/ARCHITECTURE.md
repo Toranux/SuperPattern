@@ -11,6 +11,7 @@ Source/
 ├── DeviceRegistry.cpp        List of device types (engine side)
 ├── DrumSequencer.{h,cpp}     The Drum Pattern Sequencer device (patterns, ties, flams, export)
 ├── MelodySequencer.{h,cpp}   The Melody Pattern Sequencer device
+├── MonoSequencer.{h,cpp}     The Mono Pattern Sequencer device (note, tie, velocity and curve lanes)
 ├── Timeline.{h,cpp}          Song mode: per-device tracks of pattern clips and clip values
 ├── StandaloneApp.cpp         Standalone app with a native OS window (replaces JUCE's default app)
 ├── PluginEditor.{h,cpp}      Main window: toolbar, project menu, scrollable rack, timeline panel
@@ -18,7 +19,9 @@ Source/
     ├── Theme.{h,cpp}             Colours, LookAndFeel, small helpers
     ├── DeviceComponent.{h,cpp}   Generic rack unit: header (collapse, name, CH, RUN, BYPASS, move, remove) + body
     ├── DeviceUIRegistry.cpp      Maps a device to its panel (UI side)
-    └── DrumSequencerUI.{h,cpp}   Drum sequencer panel, step grid, MIDI drag area
+    ├── DrumSequencerUI.{h,cpp}   Drum sequencer panel, step grid, MIDI drag area
+    ├── MelodySequencerUI.{h,cpp} Melody sequencer panel
+    └── MonoSequencerUI.{h,cpp}   Mono sequencer panel and its lanes
 tests/EngineTests.cpp         Headless engine tests (CTest)
 tools/RenderScreenshots.cpp   Renders docs/images
 ```

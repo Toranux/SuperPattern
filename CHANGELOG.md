@@ -4,6 +4,17 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 
 ## [1.2.0] – 2026-12-02
 
+### Mono Pattern Sequencer (new device)
+- A third device type in **+ ADD DEVICE**: a monophonic step sequencer for bass lines, acid lines and modulation. Each step has a note, a tie, a velocity (0 = silent) and a curve value, and all four lanes are shown at once.
+- 1–32 steps (hidden steps are kept), 32 patterns (A–D × 1–8, switched on the next bar), resolution 1/2 to 1/128 with triplets, shuffle per pattern.
+- Ties: the same pitch makes one long note; another pitch plays legato, for slides on a mono synth with portamento.
+- The note lane shows one octave (C1–C5); notes in other octaves are shown as arrows with their name.
+- The curve lane goes out as any CC, pitch bend or aftertouch, unipolar or bipolar, stepped or smooth.
+- Play order: forward, backward, ping-pong or a fixed random order.
+- Scale lock (key + scale): drawn notes snap to the scale; Random and Alter stay in it. Transpose ±24 on the output.
+- Random, Alter, Copy / Cut / Paste / Clear, Shift, Reverse, Double Length, Transpose, Octave, Clear Curve; Save .mid and Drag MIDI with notes and curve.
+- Timeline value lanes: volume, gate, velocity, shuffle, transpose and mute.
+
 ### Timeline (song mode)
 - New **Timeline** checkbox in the toolbar. It opens a panel at the bottom of the window with one track per device, and the tracks choose which pattern each device plays while the transport runs.
 - A track is a row of clips: a pattern (A1–D8) or a Rest bar, repeated 1–64 times. Clips are as long as their pattern, so when a pattern's length changes, its clips and everything after them move.

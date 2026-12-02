@@ -1,6 +1,7 @@
 #include "Device.h"
 #include "DrumSequencer.h"
 #include "MelodySequencer.h"
+#include "MonoSequencer.h"
 
 namespace sp
 {
@@ -12,6 +13,8 @@ const std::vector<DeviceType>& getDeviceTypes()
           [] { return std::make_unique<DrumSequencer>(); } },
         { MelodySequencer::typeID, "Melody Pattern Sequencer", "Melody",
           [] { return std::make_unique<MelodySequencer>(); } },
+        { MonoSequencer::typeID, "Mono Pattern Sequencer", "Mono",
+          [] { return std::make_unique<MonoSequencer>(); } },
     };
     return types;
 }
