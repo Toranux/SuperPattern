@@ -21,6 +21,9 @@ public:
     static constexpr int laneHeight  = 28;
 
     void refresh();                      // 30 Hz from the editor
+    /** Rebuilds the rows if devices were added, removed or moved. Call it before using the rows
+        after the panel was hidden: hidden, it isn't refreshed and can point to removed devices. */
+    void syncWithRack();
     int  getContentWidth() const;        // grid only, in pixels
     int  getContentHeight() const;       // all rows
     void setScroll (int x, int y);

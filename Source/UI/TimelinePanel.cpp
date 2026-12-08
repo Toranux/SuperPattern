@@ -173,10 +173,15 @@ int TimelineView::numTracks() const
     return n;
 }
 
-void TimelineView::refresh()
+void TimelineView::syncWithRack()
 {
     if (proc.rackVersion.load() != seenRackVersion)
         buildRows();
+}
+
+void TimelineView::refresh()
+{
+    syncWithRack();
 
     if (selDevice != nullptr && selClip >= selDevice->track.size())
         selClip = -1;
@@ -1673,6 +1678,7 @@ void TimelinePanel::resized()
 
 void TimelinePanel::updateScrollBars()
 {
+    view.syncWithRack();    // shown again after devices were removed: drop them first
     const int gridW = view.getWidth() - TimelineView::headerWidth;
     const int gridH = view.getHeight() - TimelineView::rulerHeight;
     hbar.setRangeLimits (0.0, juce::jmax (gridW, view.getContentWidth()), juce::dontSendNotification);

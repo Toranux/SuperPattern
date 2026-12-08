@@ -6,6 +6,7 @@
 #include "MelodySequencer.h"
 #include "MonoSequencer.h"
 #include "SandboxAccess.h"
+#include "UI/TimelinePanel.h"
 #include <iostream>
 
 using namespace sp;
@@ -1038,6 +1039,29 @@ void testMonoStateAndExport()
     f.deleteFile();
 }
 
+void testTimelinePanelForgetsRemovedDevices()
+{
+    // The panel is built with the editor and stays alive while the timeline is off. Turning the
+    // timeline on lays it out before its first refresh: it must not use a device removed meanwhile.
+    SuperPatternProcessor proc;
+    proc.setOutputDevice ({});
+    proc.setClockInput ({});
+    proc.addDevice (DrumSequencer::typeID);
+    auto* gone = proc.addDevice (MonoSequencer::typeID);
+
+    ui::TimelinePanel panel (proc);
+    ui::TimelineView* view = nullptr;
+    for (auto* c : panel.getChildren())
+        if (auto* v = dynamic_cast<ui::TimelineView*> (c)) view = v;
+    CHECK (view != nullptr);
+    if (view == nullptr) return;
+    CHECK (view->numTracks() == 2);
+
+    proc.removeDevice (gone);
+    panel.setBounds (0, 0, 1200, 300);         // what showing the panel does, before any refresh
+    CHECK (view->numTracks() == 1);
+}
+
 //==============================================================================
 // Timeline
 using timeline::Clip;
@@ -1592,6 +1616,7 @@ int main()
     testTimelineSoloRun();
     testSongExport();
     testTimelineState();
+    testTimelinePanelForgetsRemovedDevices();
 
     if (failures == 0)
         std::cout << "All SuperPattern engine tests passed.\n";
