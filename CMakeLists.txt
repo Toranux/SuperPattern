@@ -80,7 +80,15 @@ set(SP_ENGINE_SOURCES
     Source/DeviceRegistry.cpp
     Source/DrumSequencer.cpp
     Source/MelodySequencer.cpp
-    Source/MonoSequencer.cpp)
+    Source/MonoSequencer.cpp
+    Source/Control/DeviceRemote.cpp
+    Source/Control/DrumRemote.cpp
+    Source/Control/MelodyRemote.cpp
+    Source/Control/MonoRemote.cpp
+    Source/Control/ControlApi.cpp
+    Source/Control/ControlSong.cpp
+    Source/Control/ControlGuide.cpp
+    Source/Control/ControlServer.cpp)
 
 set(SP_UI_SOURCES
     Source/PluginEditor.cpp
@@ -98,11 +106,19 @@ if(APPLE)
     target_sources(SuperPattern PRIVATE Source/SandboxAccess.mm)
 endif()
 
+# The local control server is left out of the sandboxed App Store build (no network-server entitlement).
+if(SP_APP_STORE)
+    set(SP_CONTROL_SERVER 0)
+else()
+    set(SP_CONTROL_SERVER 1)
+endif()
+
 target_compile_definitions(SuperPattern PUBLIC
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1   # Source/StandaloneApp.cpp: native window
+    SP_CONTROL_SERVER=${SP_CONTROL_SERVER}      # local AI control server (docs/AI_CONTROL.md)
     SP_VERSION_STRING="${PROJECT_VERSION}")
 
 target_link_libraries(SuperPattern
@@ -118,6 +134,14 @@ if(SP_BUILD_TESTS)
     target_include_directories(SuperPatternTests PRIVATE Source)
     target_link_libraries(SuperPatternTests PRIVATE SuperPattern juce::juce_audio_utils juce::juce_audio_devices)
     add_test(NAME engine COMMAND SuperPatternTests)
+    set_tests_properties(engine PROPERTIES ENVIRONMENT "SUPERPATTERN_CONTROL=0")   # no network port in the engine tests
+
+    # The control API (what AIs use) and its HTTP server.
+    add_executable(SuperPatternControlTests tests/ControlTests.cpp)
+    target_include_directories(SuperPatternControlTests PRIVATE Source)
+    target_compile_definitions(SuperPatternControlTests PRIVATE SP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    target_link_libraries(SuperPatternControlTests PRIVATE SuperPattern juce::juce_audio_utils juce::juce_audio_devices)
+    add_test(NAME control COMMAND SuperPatternControlTests)
 endif()
 
 # ---- Screenshot renderer (docs/images) --------------------------------------------

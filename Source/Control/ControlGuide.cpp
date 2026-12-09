@@ -1,0 +1,102 @@
+// The guide an AI reads first (get_guide). It lives here, next to the engine, so it always matches the build.
+#include "ControlApi.h"
+
+namespace sp::control
+{
+juce::String Api::guide()
+{
+    return juce::String (juce::CharPointer_UTF8 (R"GUIDE(
+# SuperPattern: guide for AI
+
+SuperPattern is a rack of MIDI pattern sequencers. It makes NO sound: it sends MIDI notes to a synth,
+a sampler or a drum machine (through a MIDI port, or the plugin's MIDI out). You build music by adding
+devices to the rack, writing patterns into them, and playing them. Everything the window can do, you can do.
+
+## The basics
+- Note numbers: **middle C = C3 = 60** (C1 = 36, C2 = 48, C4 = 72). Wherever a note is expected you can write a number
+  (0-127) or a name like "C3", "F#1", "Bb2".
+- Time is in **beats** (quarter notes). A 4/4 bar is 4 beats. A step of 1/16 is 0.25 beats.
+- Patterns are named A1..A8, B1..B8, C1..C8, D1..D8 (32 per device). Numbers 0-31 also work.
+- Devices are addressed by **name** or by **number** (0 = top of the rack). See `list_devices`.
+- Every write tool returns the new state. Read it back and check it. Wrong values are refused with a message
+  that says what is allowed, so just fix the call and try again.
+
+## Device types (use `list_device_types` for every field)
+1. **drum-pattern** (MIDI channel 10): 10 lanes x up to 64 steps. Each step is off, soft, medium or hard, and can have a flam or a tie.
+   Default lane notes (General MIDI): 0 kick C1(36), 1 snare D1(38), 2 closed hat F#1(42), 3 open hat A#1(46), 4 clap D#1(39),
+   5 low tom F1(41), 6 mid tom A1(45), 7 crash C#2(49), 8 ride D#2(51), 9 rim C#1(37). Change them with `laneNotes`.
+   A pattern's lanes are text rows, one character per step: `.`=off `1`=soft `2`=medium `3`=hard.
+   16 steps of 1/16 = one bar. Example four-on-the-floor kick: `"3...3...3...3..."`.
+2. **melody-pattern** (channel 1): a rhythm ring (`hits` spread over `ring` steps, `rotate`), a second ring of `ties`,
+   one chord per bar (`chords`, scale degrees 0-6), and a drawn `contour` (0 = lowest note, 1 = highest, null = rest).
+   The key, mode and octave are device settings. The engine picks real notes from the scale and chord;
+   `get_pattern` lists them in `notes`. Set the tonality first, then the rhythm, chords and contour.
+3. **mono-pattern** (a bass or lead line): up to 32 steps, each with `note`, `velocity` (0 = no note), `tie`
+   and a `curve` value that is sent as CC, pitch bend or aftertouch (`curveDest`, `curveCC`). Direction and shuffle per pattern.
+
+Each device also has: `channel` (MIDI channel 1-16), `bypass` (off), `running` (play on its own), `muted`, and a set of
+sound-shaping settings (gate = note length, velocities, shuffle ...). `update_device` changes them.
+
+## Making a loop (typical flow)
+1. `get_status` to see tempo and routing. `list_midi_ports` if you need to point the output somewhere (`update_settings` -> `outputDevice`).
+2. `add_device` (type, name). Put different instruments on different `channel`s, one per synth.
+3. `set_pattern` with the notes. Use `batch` to do several calls at once.
+4. `update_settings` {"bpm": 120} then `play`. `stop` stops everything. `preview_note` plays one note to test the sound path.
+5. Change the pattern while it plays: pattern edits are heard at once. `select_pattern` switches at the next bar.
+
+Drum example:
+`set_pattern` device "Drums 1", pattern "A1", data
+`{"length":16,"lanes":[{"lane":0,"levels":"3...3...3...3..."},{"lane":1,"levels":"....3.......3..."},{"lane":2,"levels":"2.2.2.2.2.2.2.2."}]}`
+
+Mono bass example:
+`{"length":8,"steps":[{"note":"C1","velocity":110},{"note":"C1","velocity":80},{"note":"G1","velocity":100,"tie":true},{"note":"G1","velocity":100},
+{"note":"A#1","velocity":100},{"velocity":0},{"note":"G1","velocity":90},{"note":"F1","velocity":90}]}`
+
+Melody example: set the device to `{"key":"A","mode":"Minor","octave":2}`, then a pattern
+`{"bars":4,"resolution":"1/16","ring":16,"hits":7,"chords":[0,5,3,4],"contour":[0.3,0.35,0.5,...]}` or use the action `new_melody`.
+
+## Song mode: the timeline (arrangement)
+Without the timeline each device plays its selected pattern forever. With it, every device has a **track**: a row of clips, each
+clip = a pattern + repeats. Use it to build intros, verses, drops.
+1. `set_track` {device, clips:[{"pattern":"A1","repeats":4},{"pattern":"B1","repeats":8},{"pattern":"rest"}]}
+2. `update_timeline` {"enabled":true} (devices with empty tracks get one clip of their selected pattern)
+3. `play`. `seek` jumps while playing. `export_song_midi` writes the arrangement as a .mid file.
+A clip's `values` change parameters while it plays: volume (MIDI CC 7), gate, velocity, shuffle, mute, transpose, key ...
+(`list_device_types` -> clipParameters). Example: `{"pattern":"A1","repeats":2,"values":{"gate":0.3,"volume":90}}`. Use null to remove a value.
+Clip length = the pattern's length x repeats, so changing a pattern's length moves everything after it.
+
+### Repeats, Loop and End are three different things
+Positions are in **beats from the start of the song** (4/4: bar 1 = beat 0, bar 5 = beat 16, bar 17 = beat 64). Read `barBeats` and `songLengthBeats` from `get_timeline`.
+
+1. **`repeats` of a clip** plays that one pattern several times in a row, then the next clip follows. It only builds the arrangement.
+   It is NOT a loop of the song. Do not use it to make "the song repeat" or "stop after N times".
+2. **Loop section** (`loop`, `loopStart`, `loopEnd`, `loopCount`): when the song reaches `loopEnd` it jumps back to `loopStart`.
+   - `loopCount` = how many times the section plays IN TOTAL, then the song goes on past `loopEnd`. `0` = forever (the song never gets past the loop).
+   - `loopEnd` -1 = the end of the song. `loopStart` 0 = the start. DEFAULT: loop is ON, from 0 to the end of the song, forever.
+     So by default a finished arrangement just repeats from the top. Turn it off with `"loop": false` for a song that plays once.
+   - Example: intro (bars 1-4), a verse (bars 5-8) that plays 4 times, then an outro (bars 9-12): `loopStart` 16, `loopEnd` 32, `loopCount` 4, `loop` true.
+3. **End marker** (`endEnabled`, `endPosition`): from the end position on, everything is silent and, when SuperPattern plays on its own tempo, play stops.
+   - `endPosition` -1 = the end of the song. Turn it on with `"endEnabled": true`.
+   - WITHOUT the end marker the song does not stop: after the last clip every track keeps playing its LAST clip forever. So to make a song that ends,
+     set `endEnabled` true (and `loop` false, or a finite `loopCount`).
+   - Example, play 16 bars once and stop: `{"loop": false, "endEnabled": true, "endPosition": 64}`.
+
+Recipes (check with `get_timeline` afterwards):
+- "A loop that keeps going": set the track, `{"enabled": true}` (the default loop does the rest). Or skip the timeline and just `play` the selected patterns.
+- "Play this section 4 times, then continue": `loopStart`, `loopEnd`, `loopCount: 4`.
+- "Play the song once and stop at the end": `{"loop": false, "endEnabled": true}`.
+- "Intro, then loop the groove forever": `loopStart` = where the groove starts, `loopEnd` = where it ends, `loopCount` 0.
+- `cuePosition` (or `play` with `from`) sets where playback starts. `export_song_midi` writes the song from the start to the end: a loop that is forever is written once, a finite `loopCount` is written that many times.
+
+## Things to know
+- Output goes to the port set with `outputDevice` and/or SuperPattern's own virtual port and/or the plugin MIDI out. Without a synth listening
+  you will hear nothing; `get_status` shows the routing.
+- With `sync` on, SuperPattern follows an external MIDI clock or the host; then the host decides when it plays. Use `update_settings` {"sync":false}
+  to play on its own tempo.
+- `new_project` and `remove_device` delete work. `export_project_xml` is a complete backup (and `save_project` writes a file).
+- A device can hold 64-step drum patterns at 13 resolutions from 1/2 to 1/128 (incl. triplets such as "1/16T").
+- Musical hints: keep kick and bass from fighting (different steps), leave rests, vary velocity (hats 1-2, accents 3),
+  use ties for long bass notes, use a different pattern slot per section and arrange them on the timeline.
+)GUIDE"));
+}
+} // namespace sp::control

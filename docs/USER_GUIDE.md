@@ -523,8 +523,9 @@ The standalone app also remembers its last state when you quit and restores it o
 |---|---|
 | Play note when a Select button is clicked | On |
 | Play note when the Note value changes | On |
+| Let AI assistants play and edit this | On (this computer only; see [AI control](AI_CONTROL.md)) |
 
-Previews last about 300 ms, go to the device's channel, and work even while stopped. Both options are saved with the project.
+Previews last about 300 ms, go to the device's channel, and work even while stopped. Both preview options are saved with the project. The AI option is an app setting: it is shared by every SuperPattern on this computer, and the menu shows the port it uses.
 
 In the **standalone app**, the menu also has **Audio / MIDI device settings…** (the audio device drives SuperPattern's timing).
 

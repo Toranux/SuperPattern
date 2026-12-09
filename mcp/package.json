@@ -1,0 +1,22 @@
+{
+  "name": "superpattern-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for SuperPattern: lets Claude, ChatGPT and any other AI play and edit the MIDI pattern rack.",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "bin": {
+    "superpattern-mcp": "src/stdio.js",
+    "superpattern-mcp-http": "src/http.js"
+  },
+  "scripts": {
+    "start": "node src/stdio.js",
+    "start:http": "node src/http.js",
+    "test": "node --test test/",
+    "snapshot": "node scripts/update-snapshot.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  }
+}

@@ -88,15 +88,23 @@ public:
     void   renderPattern (int p, double fromPpq, double toPpq, double originPpq, const Block&, juce::MidiBuffer&) override;
     const std::vector<timeline::Param>& getParams() const override;
 
+    // Remote control (Source/Control/DrumRemote.cpp)
+    control::FieldList settingsFields() override;
+    juce::var getPattern (int p) override;
+    void setPattern (int p, const juce::var&) override;
+    juce::var describePattern() override;
+    bool isPatternUsed (int p) const override;
+    std::vector<control::Action> actions() override;
+
     // Editing (message thread)
-    void requestPattern (int index);
+    void requestPattern (int index) override;
     drum::PatternData snapshot (int p) const;
     void restore (int p, const drum::PatternData&);
     void clearPattern (int p);
     void shiftPattern (int p, int direction, int lane = -1);
     void randomize (int p, int lane = -1);
     void alter (int p, int lane = -1);
-    juce::File writeMidiFile (int p, double bpm, const juce::File&) const;
+    juce::File writeMidiFile (int p, double bpm, const juce::File&) const override;
 
     int velocityFor (uint8_t level) const;
 

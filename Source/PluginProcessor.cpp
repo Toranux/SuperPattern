@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "SandboxAccess.h"
+#include "Control/ControlServer.h"
 
 static std::atomic<int> instanceCounter { 0 };
 
@@ -29,10 +30,12 @@ SuperPatternProcessor::SuperPatternProcessor()
         if (d.name.containsIgnoreCase ("IAC")) { setClockInput (d.name); break; }
 
     startTimer (250);
+    sp::control::Server::attach (*this);
 }
 
 SuperPatternProcessor::~SuperPatternProcessor()
 {
+    sp::control::Server::detach (*this);
     stopTimer();
     aliveToken.reset();
     for (int ch = 1; ch <= 16; ++ch)
@@ -705,6 +708,21 @@ void SuperPatternProcessor::loadStateXml (const juce::XmlElement& xml, bool from
             d->loadState (*e);
 }
 
+juce::String SuperPatternProcessor::exportProjectText() const
+{
+    return createStateXml (true)->toString (juce::XmlElement::TextFormat().withoutHeader());
+}
+
+bool SuperPatternProcessor::importProjectText (const juce::String& text)
+{
+    auto xml = juce::XmlDocument::parse (text);
+    if (xml == nullptr || ! xml->hasTagName ("SuperPattern"))
+        return false;
+    stopAll();
+    loadStateXml (*xml, true);
+    return true;
+}
+
 void SuperPatternProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     copyXmlToBinary (*createStateXml (false), dest);
@@ -771,6 +789,21 @@ void SuperPatternProcessor::newProject()
         removeDevice (d);
     const juce::ScopedLock sl (projectLock);
     projectFile = juce::File();
+}
+
+bool SuperPatternProcessor::getAppFlag (const juce::String& key, bool fallback)
+{
+    juce::SharedResourcePointer<AppSettings> settings;
+    const juce::ScopedLock sl (settings->lock);
+    return settings->get().getBoolValue (key, fallback);
+}
+
+void SuperPatternProcessor::setAppFlag (const juce::String& key, bool value)
+{
+    juce::SharedResourcePointer<AppSettings> settings;
+    const juce::ScopedLock sl (settings->lock);
+    settings->get().setValue (key, value);
+    settings->get().saveIfNeeded();
 }
 
 juce::StringArray SuperPatternProcessor::getRecentProjects() const

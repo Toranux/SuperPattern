@@ -120,8 +120,16 @@ public:
     void   renderPattern (int p, double fromPpq, double toPpq, double originPpq, const Block&, juce::MidiBuffer&) override;
     const std::vector<timeline::Param>& getParams() const override;
 
+    // Remote control (Source/Control/MonoRemote.cpp)
+    control::FieldList settingsFields() override;
+    juce::var getPattern (int p) override;
+    void setPattern (int p, const juce::var&) override;
+    juce::var describePattern() override;
+    bool isPatternUsed (int p) const override;
+    std::vector<control::Action> actions() override;
+
     // Editing (message thread)
-    void requestPattern (int index);
+    void requestPattern (int index) override;
     mono::PatternData snapshot (int p) const;
     void restore (int p, const mono::PatternData&);
     void clearPattern (int p);
@@ -131,7 +139,7 @@ public:
     void doublePattern (int p);                       // steps 1..n copied to n+1..2n
     void randomizePattern (int p, juce::Random&);
     void alterPattern (int p, juce::Random&);         // small changes; an empty pattern stays empty
-    juce::File writeMidiFile (int p, double bpm, const juce::File&) const;
+    juce::File writeMidiFile (int p, double bpm, const juce::File&) const override;
     bool inScale (int note) const;
     /** Nearest note of the scale (ties go down). */
     int  snapToScale (int note) const;

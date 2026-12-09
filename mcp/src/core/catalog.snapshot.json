@@ -1,0 +1,835 @@
+[
+  {
+    "name": "get_guide",
+    "description": "READ THIS FIRST. How SuperPattern works and how to make music with these tools: the devices, patterns, timeline, note numbers, drum map and example workflows.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "get_status",
+    "description": "Live state: playing or not, tempo, song position, MIDI routing, project file.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "get_project",
+    "description": "Everything in one reading: settings, timeline, and every device with its settings and track. Set patterns=true to include the content of every pattern that is not empty.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "patterns": {
+          "type": "boolean",
+          "description": "Include the content of the used patterns (can be long)"
+        }
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "batch",
+    "description": "Run several tools in one call, in order. Use it to build something in one go (add a device, set its pattern, press play). Returns one result per call; stops at the first error unless stopOnError is false.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "calls": {
+          "type": "array",
+          "description": "The calls to make",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tool": {
+                "type": "string",
+                "description": "Tool name"
+              },
+              "arguments": {
+                "type": "object",
+                "description": "Arguments of that tool"
+              }
+            },
+            "required": [
+              "tool"
+            ]
+          }
+        },
+        "stopOnError": {
+          "type": "boolean",
+          "description": "Stop at the first error (default true)"
+        }
+      },
+      "required": [
+        "calls"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "get_settings",
+    "description": "Tempo, sync, MIDI routing and the note-preview options.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "update_settings",
+    "description": "Change tempo, sync or MIDI routing. Give only what you want to change.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "bpm": {
+          "type": "number",
+          "minimum": 20.0,
+          "maximum": 999.0,
+          "description": "Tempo of the built-in transport (used when nothing syncs it)"
+        },
+        "sync": {
+          "type": "boolean",
+          "description": "Follow the MIDI clock or the host's tempo and transport"
+        },
+        "previewOnSelect": {
+          "type": "boolean",
+          "description": "Play a note when a Select button is clicked in the window"
+        },
+        "previewOnNoteChange": {
+          "type": "boolean",
+          "description": "Play a note when a Note value is changed in the window"
+        },
+        "virtualOut": {
+          "type": "boolean",
+          "description": "Send MIDI to SuperPattern's own virtual MIDI port"
+        },
+        "hostOut": {
+          "type": "boolean",
+          "description": "Send MIDI to the plugin's MIDI output (To host)"
+        },
+        "outputDevice": {
+          "type": "string",
+          "description": "Name of the MIDI output port to send to (see list_midi_ports), or \"\" for none"
+        },
+        "clockInput": {
+          "type": "string",
+          "description": "Name of the MIDI input port that carries the clock (see list_midi_ports), or \"\" for none"
+        },
+        "timelineHeight": {
+          "type": "integer",
+          "minimum": 120.0,
+          "maximum": 2000.0,
+          "description": "Height of the timeline panel in pixels (view only)"
+        },
+        "timelineZoom": {
+          "type": "number",
+          "minimum": 2.0,
+          "maximum": 120.0,
+          "description": "Timeline zoom in pixels per beat (view only)"
+        }
+      }
+    },
+    "readOnly": false
+  },
+  {
+    "name": "play",
+    "description": "Start the built-in transport (PLAY ALL). Devices that are not bypassed start together from their first step. With the timeline on, the song starts at cuePosition, or at `from` (beats). If SuperPattern follows a MIDI clock or a host (sync), that clock decides when things actually play.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "number",
+          "description": "Song position in beats to start from (timeline only)"
+        }
+      }
+    },
+    "readOnly": false
+  },
+  {
+    "name": "stop",
+    "description": "Stop the built-in transport and the RUN of every device (STOP ALL). Held notes are released.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": false
+  },
+  {
+    "name": "seek",
+    "description": "Jump to a song position (beats) while the timeline is playing. Also sets where play will start.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "position": {
+          "type": "number",
+          "description": "Beats from the start of the song"
+        }
+      },
+      "required": [
+        "position"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "list_midi_ports",
+    "description": "The MIDI output and input ports on this computer (for outputDevice and clockInput).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "preview_note",
+    "description": "Play one note now, for 0.3 seconds (to hear a sound or check the routing).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "note": {
+          "type": "integer",
+          "description": "MIDI note 0-127 or a name like C3"
+        },
+        "channel": {
+          "type": "integer",
+          "description": "MIDI channel 1-16 (default 1)"
+        },
+        "velocity": {
+          "type": "integer",
+          "description": "1-127 (default 100)"
+        }
+      },
+      "required": [
+        "note"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "new_project",
+    "description": "Remove ALL devices and start an empty project. This cannot be undone; save first if it matters.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": false
+  },
+  {
+    "name": "save_project",
+    "description": "Save the project as a .superpattern file (routing is not included). Without a path it saves to the project's own file.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Absolute file path (the .superpattern extension is added if missing)"
+        }
+      }
+    },
+    "readOnly": false
+  },
+  {
+    "name": "open_project",
+    "description": "Open a .superpattern file. This replaces the current rack.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Absolute path of the project file"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "list_recent_projects",
+    "description": "The projects opened or saved lately, newest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "export_project_xml",
+    "description": "The whole project as XML text (every device, pattern, track and setting; no routing). A complete backup you can restore with import_project_xml.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "import_project_xml",
+    "description": "Replace the rack with a project given as XML text (from export_project_xml). Routing stays as it is.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "xml": {
+          "type": "string",
+          "description": "The project XML"
+        }
+      },
+      "required": [
+        "xml"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "list_device_types",
+    "description": "The kinds of device you can add, each with its full description: settings, pattern format, actions and the clip parameters the timeline can change. Use it to learn every field a device understands.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "list_devices",
+    "description": "The devices in the rack, top to bottom.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "add_device",
+    "description": "Add a device at the bottom of the rack. Returns it; use its name or number in the other tools.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Device type, e.g. drum-pattern, melody-pattern, mono-pattern (see list_device_types)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name for the rack (default: the type name and a number)"
+        },
+        "settings": {
+          "type": "object",
+          "description": "Settings to apply right away (see get_device)"
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "remove_device",
+    "description": "Remove a device and all its patterns for good.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        }
+      },
+      "required": [
+        "device"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "move_device",
+    "description": "Move a device to another place in the rack.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "position": {
+          "type": "integer",
+          "description": "New place, 0 = top"
+        }
+      },
+      "required": [
+        "device",
+        "position"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "get_device",
+    "description": "One device: its settings (every one of them), its track and which patterns are in use.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        }
+      },
+      "required": [
+        "device"
+      ]
+    },
+    "readOnly": true
+  },
+  {
+    "name": "update_device",
+    "description": "Change settings of a device (name, MIDI channel, bypass, run, gate, notes ...). Give only what changes. Returns all its settings. See list_device_types for what each device has.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "settings": {
+          "type": "object",
+          "description": "The settings to change, e.g. {\"channel\": 3, \"gate\": 0.4}"
+        }
+      },
+      "required": [
+        "device",
+        "settings"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "list_patterns",
+    "description": "The 32 patterns (A1-D8) of a device and whether each has anything in it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "usedOnly": {
+          "type": "boolean",
+          "description": "Only list patterns that are not empty"
+        }
+      },
+      "required": [
+        "device"
+      ]
+    },
+    "readOnly": true
+  },
+  {
+    "name": "get_pattern",
+    "description": "Read one pattern completely. Without `pattern` it reads the selected one. For a melody the answer also lists the notes that result.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A1-D8 or 0-31 (default: the selected pattern)"
+        }
+      },
+      "required": [
+        "device"
+      ]
+    },
+    "readOnly": true
+  },
+  {
+    "name": "set_pattern",
+    "description": "Write a pattern. Give only the fields you want to change; the rest stays. Returns the pattern as it is afterwards, so check it. The fields are listed by list_device_types (\"pattern\"). Wrong values are refused with a message that says what is allowed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A1-D8 or 0-31"
+        },
+        "data": {
+          "type": "object",
+          "description": "The fields to set, as returned by get_pattern"
+        }
+      },
+      "required": [
+        "device",
+        "pattern",
+        "data"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "select_pattern",
+    "description": "Show and play a pattern on a device (when the timeline is off). While playing, the change happens at the next bar.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A1-D8 or 0-31"
+        }
+      },
+      "required": [
+        "device",
+        "pattern"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "pattern_action",
+    "description": "Do something to a pattern: clear, shift, randomize, alter, reverse, transpose ... Each device has its own list (list_device_types, \"actions\"). Returns the pattern afterwards.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A1-D8 or 0-31"
+        },
+        "action": {
+          "type": "string",
+          "description": "Action name"
+        },
+        "arguments": {
+          "type": "object",
+          "description": "Arguments of the action, if it has any"
+        }
+      },
+      "required": [
+        "device",
+        "pattern",
+        "action"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "copy_pattern",
+    "description": "Copy a pattern to another slot, on the same device or on another device of the same type. The target is overwritten.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Source device name or number"
+        },
+        "from": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Source pattern A1-D8"
+        },
+        "to": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Target pattern A1-D8"
+        },
+        "toDevice": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Target device (default: the same device)"
+        }
+      },
+      "required": [
+        "device",
+        "from",
+        "to"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "export_pattern_midi",
+    "description": "Write one pattern as a standard MIDI file (one loop).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "A1-D8 or 0-31"
+        },
+        "path": {
+          "type": "string",
+          "description": "Absolute file path (.mid is added if missing)"
+        },
+        "bpm": {
+          "type": "number",
+          "description": "Tempo written into the file (default: the current tempo)"
+        }
+      },
+      "required": [
+        "device",
+        "pattern",
+        "path"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "get_timeline",
+    "description": "The song settings (loop section, end marker, start position), the song length and bar length in beats. Check it after changing the arrangement.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+      }
+    },
+    "readOnly": true
+  },
+  {
+    "name": "update_timeline",
+    "description": "Change the song settings: song mode on/off, the LOOP SECTION (loop, loopStart, loopEnd, loopCount: a part of the song that jumps back and plays loopCount times in total, 0 = forever), the END MARKER (endEnabled, endPosition: silence from there; without it the last clip plays on forever) and cuePosition. These are different from a clip's `repeats` (set_track). Positions are in beats from the song start (a 4/4 bar = 4 beats). Read get_guide, section \"Repeats, Loop and End\", for recipes. Turning song mode on gives devices with empty tracks one clip of their selected pattern.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Song mode: every device plays the clips of its track instead of its selected pattern"
+        },
+        "loop": {
+          "type": "boolean",
+          "description": "Loop section on/off. On (default): at loopEnd the song jumps back to loopStart. Off: the song plays once"
+        },
+        "loopStart": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100000.0,
+          "description": "Loop section start, beats from the start of the song (default 0)"
+        },
+        "loopEnd": {
+          "type": "number",
+          "minimum": -1.0,
+          "maximum": 100000.0,
+          "description": "Loop section end, beats; -1 = the end of the song (default)"
+        },
+        "loopCount": {
+          "type": "integer",
+          "minimum": 0.0,
+          "maximum": 999.0,
+          "description": "How many times the loop section plays IN TOTAL before the song goes on past loopEnd; 0 = forever (default). This is not the clip repeats"
+        },
+        "endEnabled": {
+          "type": "boolean",
+          "description": "End marker on/off. On: silence from endPosition on (and play stops when running on the built-in tempo). Off: tracks keep playing their last clip forever"
+        },
+        "endPosition": {
+          "type": "number",
+          "minimum": -1.0,
+          "maximum": 100000.0,
+          "description": "End marker position, beats; -1 = the end of the song"
+        },
+        "fitToHost": {
+          "type": "boolean",
+          "description": "With a host loop range: fit the loop passes into it"
+        },
+        "cuePosition": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100000.0,
+          "description": "Where the song starts when play is pressed, in beats"
+        },
+        "songLengthBeats": {
+          "type": "number",
+          "description": "Length of the longest track in beats (read only)"
+        },
+        "barBeats": {
+          "type": "number",
+          "description": "Beats per bar (from the time signature) (read only)"
+        }
+      }
+    },
+    "readOnly": false
+  },
+  {
+    "name": "get_track",
+    "description": "A device's track in the timeline: its clips in order with start and length in beats, and the parameters a clip can set.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        }
+      },
+      "required": [
+        "device"
+      ]
+    },
+    "readOnly": true
+  },
+  {
+    "name": "set_track",
+    "description": "Arrange a device: a track is a row of clips played one after the other. A clip is {pattern, repeats, values}. `pattern` is A1-D8, or \"rest\" for a bar of silence. `values` changes device parameters while the clip plays (e.g. {\"gate\": 0.4, \"volume\": 90}; the ids are in list_device_types under clipParameters). Replaces the whole track unless mode is \"append\". The timeline must be on (update_timeline) to hear it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "device": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "Device name or number"
+        },
+        "clips": {
+          "type": "array",
+          "description": "The clips, in play order (at most 256)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "pattern": {
+                "type": "string",
+                "description": "A1-D8 or rest"
+              },
+              "repeats": {
+                "type": "integer",
+                "description": "1-64, default 1: plays this pattern that many times in a row. Not a loop of the song (see update_timeline)"
+              },
+              "values": {
+                "type": "object",
+                "description": "Parameter values, by id"
+              }
+            }
+          }
+        },
+        "mode": {
+          "type": "string",
+          "description": "replace (default) or append"
+        },
+        "shownLanes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Parameter ids to show as lanes under the track (view only)"
+        }
+      },
+      "required": [
+        "device"
+      ]
+    },
+    "readOnly": false
+  },
+  {
+    "name": "export_song_midi",
+    "description": "Write the arranged song (the timeline, from bar 1 to its end) as MIDI: one file with a track per device, or one file per device. Only devices that have clips are exported. Does not interrupt playback.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "One file: the file path (.mid is added if missing). Separate files: the folder."
+        },
+        "separate": {
+          "type": "boolean",
+          "description": "One file per device, named after it (default false)"
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "description": "Device name or number"
+          },
+          "description": "Only these devices (default: all that have clips)"
+        }
+      },
+      "required": [
+        "path"
+      ]
+    },
+    "readOnly": false
+  }
+]
