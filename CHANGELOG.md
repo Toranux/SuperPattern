@@ -46,6 +46,9 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 - The window size is remembered (standalone and plugin), and the largest size is no longer limited to 2600 × 2000.
 - Tooltips are now shown when you hover over a control.
 
+### Fixed
+- Windows: the app and the VST3 no longer need the Visual C++ Redistributable. Before, they didn't start on PCs without it.
+
 ## [1.1.1] – 2026-12-01
 
 ### App icon
