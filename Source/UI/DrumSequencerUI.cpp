@@ -270,28 +270,13 @@ void MidiDragArea::mouseDrag (const juce::MouseEvent& e)
 //==============================================================================
 // Body
 DrumSequencerBody::DrumSequencerBody (SuperPatternProcessor& p, DrumSequencer& d)
-    : proc (p), seq (d), grid (d), dragArea (p, d)
+    : proc (p), seq (d),
+      patternSelector (d.selectedPattern, d.pendingPattern, d.muted,
+                       [&d] (int i) { d.requestPattern (i); }, col::accent, col::warm),
+      grid (d), dragArea (p, d)
 {
-    muteBtn.setClickingTogglesState (true);
-    muteBtn.setTooltip ("Pattern playback on/off (mutes the pattern, the sequencer keeps running)");
-    muteBtn.onClick = [this] { seq.muted = ! muteBtn.getToggleState(); };
-    addAndMakeVisible (muteBtn);
-
-    styleLabel (patLbl, "PATTERN");   // the box title shows it
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        patternBtns[i].setButtonText (juce::String (i + 1));
-        patternBtns[i].onClick = [this, i] { seq.requestPattern (bank * kPerBank + i); refresh (blinkState); };
-        addAndMakeVisible (patternBtns[i]);
-    }
-    for (int i = 0; i < kBanks; ++i)
-    {
-        bankBtns[i].setButtonText (juce::String::charToString ((juce::juce_wchar) ('A' + i)));
-        bankBtns[i].setColour (juce::TextButton::buttonOnColourId, col::warm);
-        bankBtns[i].onClick = [this, i] { bank = i; refresh (blinkState); };
-        addAndMakeVisible (bankBtns[i]);
-    }
-    bank = seq.selectedPattern.load() / kPerBank;
+    patternSelector.onChange = [this] { refresh (blinkState); };
+    addAndMakeVisible (patternSelector);
 
     stepsSlider.setSliderStyle (juce::Slider::IncDecButtons);
     stepsSlider.setTextBoxStyle (juce::Slider::TextBoxAbove, false, 60, 22);
@@ -465,19 +450,10 @@ void DrumSequencerBody::refresh (int blink)
 {
     blinkState = blink;
     const int p = seq.selectedPattern.load();
-    const int pending = seq.pendingPattern.load();
     auto& pat = seq.patterns[(size_t) p];
     const int length = pat.length.load();
 
-    muteBtn.setToggleState (! seq.muted.load(), juce::dontSendNotification);
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        const int idx = bank * kPerBank + i;
-        const bool isPending = idx == pending && (blink / 8) % 2 == 0;
-        patternBtns[i].setToggleState (idx == p || isPending, juce::dontSendNotification);
-    }
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setToggleState (i == bank, juce::dontSendNotification);
+    patternSelector.refresh (blink);
 
     stepsSlider.setValue (length, juce::dontSendNotification);
     resolutionBox.setSelectedId (pat.resolution.load() + 1, juce::dontSendNotification);
@@ -570,7 +546,7 @@ void DrumSequencerBody::showEditMenu()
 void DrumSequencerBody::paint (juce::Graphics& g)
 {
     g.setColour (col::panelHi.withAlpha (0.35f));
-    g.fillRoundedRectangle (juce::Rectangle<float> (8, 8, (float) getWidth() - 16, 116), 6.0f);
+    g.fillRoundedRectangle (juce::Rectangle<float> (8, 8, (float) getWidth() - 16, 130), 6.0f);
     inset::paint (g, boxes, col::warm);
 }
 
@@ -579,20 +555,14 @@ void DrumSequencerBody::resized()
     // A few related controls sit in inset boxes: PATTERN, SHUFFLE and DYNAMICS. Each
     // dynamic button lines up with its velocity slider.
     boxes.clear();
-    const int top = 14, boxY = 12, boxH = 108;
+    const int top = 18, boxY = 10, boxH = 122;
     auto addBox = [&] (int x, int w, const char* title, inset::Surface surface = inset::Surface::dark)
     {
         boxes.push_back ({ { x, boxY, w, boxH }, title, surface });
         return inset::content (boxes.back().bounds);
     };
 
-    auto pat = addBox (14, 2 * inset::pad + 80 + 8 + 126, "PATTERN");
-    muteBtn.setBounds (pat.getX(), pat.getY(), 80, 26);
-    const int px = pat.getX() + 88, py = pat.getY();
-    for (int i = 0; i < kPerBank; ++i)
-        patternBtns[i].setBounds (px + (i % 4) * 32, py + (i / 4) * 30, 30, 28);
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setBounds (px + i * 32, py + 62, 30, 22);
+    patternSelector.setBounds (addBox (14, 2 * inset::pad + PatternSelector::innerWidth, "PATTERN"));
 
     int x = 252;
     stepsLbl.setBounds (x, top, 80, 16);
@@ -630,7 +600,7 @@ void DrumSequencerBody::resized()
         vel[i]->setBounds (row.withSizeKeepingCentre (row.getWidth(), 22));
     }
 
-    const int selY = 134;
+    const int selY = 148;
     selectLbl.setBounds (16, selY, 56, 28);
     const int laneW = 64;
     for (int i = 0; i < kLanes; ++i)

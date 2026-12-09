@@ -7,6 +7,7 @@
 #include "DrumSequencer.h"
 #include "MelodySequencer.h"
 #include "UI/MelodySequencerUI.h"
+#include "MonoSequencer.h"
 #include <iostream>
 
 using namespace sp;
@@ -204,7 +205,7 @@ int main (int argc, char** argv)
         ed->setVisible (true);
         ed->refreshNow();
         // the step grid sits at the lower part of the device
-        save (snapshot (*ed, { 10, 112 + 10 + 34 + 128, 1220, 186 }, scale), out.getChildFile ("steps-tie-flam.png"));
+        save (snapshot (*ed, { 10, 112 + 10 + 34 + 142, 1220, 186 }, scale), out.getChildFile ("steps-tie-flam.png"));
     }
 
     // 5. Melody Pattern Sequencer: one device on its own
@@ -225,6 +226,39 @@ int main (int argc, char** argv)
         ed->setVisible (true);
         ed->refreshNow();
         save (snapshot (*ed, { 0, 112, 1240, 34 + 392 + 20 }, scale), out.getChildFile ("melody.png"));
+    }
+
+    // 5b. Mono Pattern Sequencer: an acid line with a filter curve
+    {
+        SuperPatternProcessor p;
+        p.setOutputDevice ({});
+        p.setClockInput ({});
+        auto& m = *static_cast<MonoSequencer*> (p.addDevice (MonoSequencer::typeID));
+        m.name = "Acid";
+        m.channel = 4;
+        m.key = 9;
+        m.scale = 6;                                   // A minor
+        m.viewOctave = 1;
+        auto& pat = m.patterns[0];
+        const int notes[16] = { 45, 45, 57, 48, 45, 55, 52, 45, 43, 45, 57, 60, 52, 45, 50, 52 };
+        const int gates[16] = { 120, 70, 110, 0, 90, 100, 0, 127, 80, 70, 115, 90, 0, 120, 75, 95 };
+        const bool tie[16]  = { false, true, false, false, false, true, false, false, true, false, false, true, false, false, true, false };
+        for (int i = 0; i < 16; ++i)
+        {
+            pat.note[(size_t) i] = notes[i];
+            pat.gate[(size_t) i] = gates[i];
+            pat.tie[(size_t) i] = tie[i];
+            pat.curve[(size_t) i] = 20 + (int) (90.0 * (0.5 + 0.5 * std::sin (i * 0.45)));
+        }
+        pat.shuffle = true;
+        DemoHead head;
+        play (p, head, 1.37);
+
+        std::unique_ptr<SuperPatternEditor> ed (static_cast<SuperPatternEditor*> (p.createEditor()));
+        ed->setSize (1240, 640);
+        ed->setVisible (true);
+        ed->refreshNow();
+        save (snapshot (*ed, { 0, 112, 1240, 34 + 470 + 20 }, scale), out.getChildFile ("mono.png"));
     }
 
     // 6. Drums + melody bass + melody lead, playing (the full window) and close-ups

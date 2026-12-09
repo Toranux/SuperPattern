@@ -1,5 +1,6 @@
 #pragma once
 #include "DeviceComponent.h"
+#include "PatternSelector.h"
 #include "../MelodySequencer.h"
 
 namespace sp::ui
@@ -80,6 +81,7 @@ class FileDragArea : public juce::Component
 {
 public:
     explicit FileDragArea (std::function<juce::File()> make) : makeFile (std::move (make)) {}
+    juce::Colour colour = col::melody;   // border, in the device's colour
     void paint (juce::Graphics&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override { dragging = false; }
@@ -109,11 +111,7 @@ private:
     SuperPatternProcessor& proc;
     MelodySequencer& seq;
 
-    juce::TextButton muteBtn { "Pattern" };
-    juce::TextButton patternBtns[melody::kPerBank];
-    juce::TextButton bankBtns[melody::kBanks];
-    juce::Label patLbl;
-    int bank = 0;
+    PatternSelector patternSelector;
 
     RhythmRing rhythmRing, tiesRing;
     juce::Label rhythmLbl, tiesLbl;

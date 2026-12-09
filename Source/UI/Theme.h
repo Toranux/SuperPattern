@@ -25,6 +25,11 @@ namespace col
     const juce::Colour melody   { 0xffa78bfa };
     const juce::Colour melodyLo { 0xff3b3458 };
     const juce::Colour tie      { 0xfff472b6 };
+    // Mono Pattern Sequencer: lime notes, sky-blue curve, amber ties
+    const juce::Colour mono     { 0xffbef264 };
+    const juce::Colour monoLo   { 0xff39462a };
+    const juce::Colour curve    { 0xff38bdf8 };
+    const juce::Colour monoTie  { 0xfffbbf24 };
 }
 
 class LookAndFeel : public juce::LookAndFeel_V4

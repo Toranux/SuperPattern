@@ -4,7 +4,9 @@
 #include "PluginProcessor.h"
 #include "DrumSequencer.h"
 #include "MelodySequencer.h"
+#include "MonoSequencer.h"
 #include "SandboxAccess.h"
+#include "UI/TimelinePanel.h"
 #include <iostream>
 
 using namespace sp;
@@ -78,6 +80,7 @@ struct Rig
 
     DrumSequencer& addDrum() { return *static_cast<DrumSequencer*> (proc.addDevice (DrumSequencer::typeID)); }
     MelodySequencer& addMelody() { return *static_cast<MelodySequencer*> (proc.addDevice (MelodySequencer::typeID)); }
+    MonoSequencer& addMono() { return *static_cast<MonoSequencer*> (proc.addDevice (MonoSequencer::typeID)); }
 };
 
 std::vector<long> noteOns (const std::vector<Event>& ev, int note = -1, int channel = -1)
@@ -711,6 +714,355 @@ void testMelodyMidiExport()
 }
 
 //==============================================================================
+// Mono Pattern Sequencer
+/** Sets step s of pattern 0: note, velocity (0 = silent), tie. */
+void monoStep (MonoSequencer& m, int s, int note, int gate, bool tie = false)
+{
+    auto& p = m.patterns[0];
+    p.note[(size_t) s] = note;
+    p.gate[(size_t) s] = gate;
+    p.tie[(size_t) s] = tie;
+}
+
+std::vector<Event> controllers (const std::vector<Event>& ev, int cc)
+{
+    std::vector<Event> r;
+    for (auto& e : ev)
+        if (e.msg.isController() && e.msg.getControllerNumber() == cc)
+            r.push_back (e);
+    return r;
+}
+
+void testMonoNotesAndGate()
+{
+    Rig r;
+    auto& m = r.addMono();
+    m.patterns[0].length = 4;                               // 1/16: one step = 6000 samples at 120 BPM
+    const int notes[4] = { 60, 62, 64, 65 };
+    for (int s = 0; s < 4; ++s) monoStep (m, s, notes[s], 90 + s);
+    m.gate = 0.5f;
+    r.head.playing = true;
+    const auto ev = r.run (0.52);                           // one beat = one pass, plus the next downbeat
+    const auto ons = noteOns (ev);
+    CHECK (ons.size() == 5);
+    if (ons.size() == 5)
+        for (int i = 0; i < 5; ++i)
+            CHECK_NEAR (ons[(size_t) i], i * 6000, 1);
+    const auto pitches = pitchesOf (ev);
+    CHECK (pitches.size() == 5 && pitches[0] == 60 && pitches[3] == 65 && pitches[4] == 60);
+    for (auto& e : ev)
+        if (e.msg.isNoteOn() && e.msg.getNoteNumber() == 62)
+            CHECK (e.msg.getVelocity() == 91);
+    const auto off = noteOffs (ev, 60);
+    CHECK (! off.empty() && std::abs (off[0] - 3000) <= 1);   // half a step
+
+    // Pattern off: nothing plays.
+    Rig r2;
+    auto& m2 = r2.addMono();
+    monoStep (m2, 0, 60, 100);
+    m2.muted = true;
+    r2.head.playing = true;
+    CHECK (noteOns (r2.run (1.0)).empty());
+}
+
+void testMonoTies()
+{
+    // Same pitch: one long note through the tied steps.
+    {
+        Rig r;
+        auto& m = r.addMono();
+        m.patterns[0].length = 4;
+        m.gate = 0.5f;
+        monoStep (m, 0, 60, 100, true);
+        monoStep (m, 1, 60, 100, true);
+        monoStep (m, 2, 60, 100);
+        monoStep (m, 3, 62, 100);
+        r.head.playing = true;
+        const auto ev = r.run (0.48);                       // one pass
+        CHECK (noteOns (ev, 60).size() == 1);
+        const auto off = noteOffs (ev, 60);
+        CHECK (! off.empty() && std::abs (off[0] - (2 * 6000 + 3000)) <= 1);
+        CHECK (noteOns (ev, 62).size() == 1);
+    }
+    // Another pitch: legato, the next note starts before the tied one ends.
+    {
+        Rig r;
+        auto& m = r.addMono();
+        m.patterns[0].length = 4;
+        monoStep (m, 0, 60, 100, true);
+        monoStep (m, 1, 67, 100);
+        r.head.playing = true;
+        const auto ev = r.run (0.48);
+        const auto on67 = noteOns (ev, 67), off60 = noteOffs (ev, 60);
+        CHECK (on67.size() == 1 && off60.size() == 1);
+        if (on67.size() == 1 && off60.size() == 1)
+        {
+            CHECK_NEAR (on67[0], 6000, 1);
+            CHECK (off60[0] > on67[0] && off60[0] < on67[0] + 200);
+        }
+    }
+    // Tie into a silent step: held one step longer.
+    {
+        Rig r;
+        auto& m = r.addMono();
+        m.patterns[0].length = 4;
+        m.gate = 0.5f;
+        monoStep (m, 0, 60, 100, true);
+        r.head.playing = true;
+        const auto off = noteOffs (r.run (0.48), 60);
+        CHECK (! off.empty() && std::abs (off[0] - 9000) <= 1);
+    }
+    // A pattern tied all round (same pitch) keeps sounding over the loop: no gap, no new note.
+    {
+        Rig r;
+        auto& m = r.addMono();
+        m.patterns[0].length = 2;
+        monoStep (m, 0, 60, 100, true);
+        monoStep (m, 1, 60, 100, true);
+        r.head.playing = true;
+        const auto ev = r.run (1.0);                        // 8 steps
+        CHECK (noteOns (ev, 60).size() == 1);
+        CHECK (noteOffs (ev, 60).empty());
+    }
+}
+
+void testMonoCurve()
+{
+    {
+        Rig r;
+        auto& m = r.addMono();
+        m.patterns[0].length = 4;
+        m.curveDest = (int) mono::CurveDest::CC;
+        m.curveCC = 74;
+        m.patterns[0].curve[0] = 10;
+        m.patterns[0].curve[2] = 100;
+        r.head.playing = true;
+        const auto cc = controllers (r.run (0.48), 74);
+        // 10 at step 0, 0 at step 1 (empty, unipolar), 100 at step 2, 0 at step 3
+        CHECK (cc.size() == 4);
+        if (cc.size() == 4)
+        {
+            CHECK (cc[0].msg.getControllerValue() == 10 && cc[0].sample == 0);
+            CHECK (cc[1].msg.getControllerValue() == 0);
+            CHECK (cc[2].msg.getControllerValue() == 100);
+            CHECK_NEAR (cc[2].sample, 12000, 1);
+        }
+    }
+    {
+        // Bipolar: empty steps sit in the middle. Same value twice: sent once.
+        Rig r;
+        auto& m = r.addMono();
+        m.patterns[0].length = 4;
+        m.bipolar = true;
+        m.patterns[0].curve[3] = 127;
+        r.head.playing = true;
+        const auto cc = controllers (r.run (0.48), 74);
+        CHECK (cc.size() == 2 && cc[0].msg.getControllerValue() == 64 && cc[1].msg.getControllerValue() == 127);
+    }
+    {
+        // Smooth: points in between.
+        Rig r;
+        auto& m = r.addMono();
+        m.patterns[0].length = 2;
+        m.curveSmooth = true;
+        m.patterns[0].curve[0] = 0;
+        m.patterns[0].curve[1] = 120;
+        r.head.playing = true;
+        const auto cc = controllers (r.run (0.1), 74);      // first step only
+        CHECK (cc.size() > 10);
+        if (cc.size() > 10)
+            CHECK (cc[5].msg.getControllerValue() > 0 && cc[5].msg.getControllerValue() < 120);
+    }
+    // Pitch bend and aftertouch
+    CHECK (MonoSequencer::curveMessage (mono::CurveDest::PitchBend, 1, 0, 64, true).getPitchWheelValue() == 8192);
+    CHECK (MonoSequencer::curveMessage (mono::CurveDest::PitchBend, 1, 0, 127, true).getPitchWheelValue() == 16383);
+    CHECK (MonoSequencer::curveMessage (mono::CurveDest::PitchBend, 1, 0, 0, false).getPitchWheelValue() == 8192);
+    CHECK (MonoSequencer::curveMessage (mono::CurveDest::Pressure, 1, 0, 33, false).getChannelPressureValue() == 33);
+}
+
+void testMonoOrderAndEdits()
+{
+    mono::PatternData d;
+    d.length = 4;
+    d.direction = (int) mono::Direction::Backward;
+    CHECK (MonoSequencer::orderAt (d, 0) == 3 && MonoSequencer::orderAt (d, 3) == 0 && MonoSequencer::orderAt (d, 4) == 3);
+    d.direction = (int) mono::Direction::PingPong;
+    const int pp[] = { 0, 1, 2, 3, 2, 1, 0, 1 };
+    for (int k = 0; k < 8; ++k) CHECK (MonoSequencer::orderAt (d, k) == pp[k]);
+    CHECK (MonoSequencer::cycleSteps (d) == 6);
+    d.direction = (int) mono::Direction::Random;
+    bool allInRange = true, varies = false;
+    for (int k = 0; k < 64; ++k)
+    {
+        const int s = MonoSequencer::orderAt (d, k);
+        allInRange = allInRange && s >= 0 && s < 4;
+        varies = varies || s != MonoSequencer::orderAt (d, 0);
+        CHECK (s == MonoSequencer::orderAt (d, k));        // the same every time
+    }
+    CHECK (allInRange && varies);
+
+    MonoSequencer m;
+    auto& p = m.patterns[0];
+    p.length = 4;
+    monoStep (m, 0, 60, 100, true);
+    monoStep (m, 1, 62, 80);
+    monoStep (m, 3, 65, 70);
+    p.curve[0] = 5;
+
+    m.reversePattern (0);
+    auto r = m.snapshot (0);
+    CHECK (r.note[3] == 60 && r.note[2] == 62 && r.note[0] == 65 && r.curve[3] == 5);
+    CHECK (r.tie[2] && ! r.tie[3]);                         // the 0->1 tie is now 2->3
+    m.reversePattern (0);
+
+    m.shiftSteps (0, 1);
+    r = m.snapshot (0);
+    CHECK (r.note[1] == 60 && r.tie[1] && r.note[0] == 65 && r.gate[0] == 70);
+    m.shiftSteps (0, -1);
+
+    m.transposePattern (0, 12);
+    r = m.snapshot (0);
+    CHECK (r.note[0] == 72 && r.curve[0] == 5);             // the curve doesn't move
+
+    m.doublePattern (0);
+    r = m.snapshot (0);
+    CHECK (r.length == 8 && r.note[4] == 72 && r.gate[5] == 80);
+
+    // Shorter keeps the hidden steps.
+    p.length = 2;
+    p.length = 8;
+    CHECK (m.snapshot (0).gate[5] == 80);
+
+    // Clear keeps length, resolution, direction and shuffle.
+    p.resolution = 4;
+    p.shuffle = true;
+    m.clearPattern (0);
+    r = m.snapshot (0);
+    CHECK (r.isEmpty() && r.length == 8 && r.resolution == 4 && r.shuffle);
+
+    juce::Random rng (3);
+    m.alterPattern (0, rng);
+    CHECK (m.snapshot (0).isEmpty());                       // Alter leaves an empty pattern alone
+
+    m.scale = 1;                                            // C major
+    m.randomizePattern (0, rng);
+    r = m.snapshot (0);
+    CHECK (! r.isEmpty());
+    bool inScale = true;
+    for (int i = 0; i < mono::kMaxSteps; ++i) inScale = inScale && m.inScale (r.note[i]);
+    CHECK (inScale);
+    m.alterPattern (0, rng);
+    r = m.snapshot (0);
+    for (int i = 0; i < mono::kMaxSteps; ++i) inScale = inScale && m.inScale (r.note[i]);
+    CHECK (inScale);
+    CHECK (m.snapToScale (61) == 60 && m.snapToScale (66) == 65);
+}
+
+void testMonoTransposeShuffleAndSwitch()
+{
+    Rig r;
+    auto& m = r.addMono();
+    m.patterns[0].length = 2;
+    m.patterns[0].shuffle = true;
+    m.shuffleAmount = 0.5f;
+    monoStep (m, 0, 60, 100);
+    monoStep (m, 1, 60, 100);
+    m.transpose = 7;
+    auto& b = m.patterns[1];
+    b.length = 4;
+    b.note[0] = 50; b.gate[0] = 100;
+    r.head.playing = true;
+    const auto ev = r.run (0.45);                           // steps 0-3 (one beat is 0.5 s)
+    const auto on = noteOns (ev, 67);
+    CHECK (on.size() == 4);
+    if (on.size() >= 2)
+        CHECK_NEAR (on[1], 6000 + 1500, 1);                 // second step comes late
+    // Switch on the next bar
+    m.requestPattern (1);
+    CHECK (m.pendingPattern.load() == 1);
+    const auto ev2 = r.run (2.0);
+    const auto on57 = noteOns (ev2, 57);
+    CHECK (! on57.empty() && std::abs (on57[0] - 96000) <= 1);
+    CHECK (m.selectedPattern.load() == 1);
+}
+
+void testMonoStateAndExport()
+{
+    MonoSequencer m;
+    m.name = "Acid";
+    m.curveDest = (int) mono::CurveDest::PitchBend;
+    m.curveCC = 12;
+    m.bipolar = true;
+    m.curveSmooth = true;
+    m.transpose = -5;
+    m.key = 9; m.scale = 6;
+    m.viewOctave = 1;
+    m.gate = 0.3f;
+    auto& p = m.patterns[5];
+    p.length = 12; p.resolution = 8; p.direction = 2; p.shuffle = true;
+    p.note[11] = 99; p.gate[11] = 77; p.tie[11] = true; p.curve[11] = 0; p.curve[10] = 127;
+
+    juce::XmlElement x ("Device");
+    m.saveState (x);
+    auto copy = findDeviceType (MonoSequencer::typeID)->create();
+    copy->loadState (x);
+    auto& c = *static_cast<MonoSequencer*> (copy.get());
+    CHECK (c.name == "Acid" && c.curveDest.load() == (int) mono::CurveDest::PitchBend && c.curveCC.load() == 12);
+    CHECK (c.bipolar.load() && c.curveSmooth.load() && c.transpose.load() == -5 && c.key.load() == 9 && c.scale.load() == 6);
+    CHECK (c.viewOctave.load() == 1 && std::abs (c.gate.load() - 0.3f) < 0.001f);
+    const auto d = c.snapshot (5);
+    CHECK (d.length == 12 && d.resolution == 8 && d.direction == 2 && d.shuffle);
+    CHECK (d.note[11] == 99 && d.gate[11] == 77 && d.tie[11] && d.curve[11] == 0 && d.curve[10] == 127 && d.curve[9] == mono::kEmpty);
+    CHECK (c.snapshot (0).isEmpty());
+    CHECK_NEAR (c.patternBeats (5), 12 * 0.125, 1.0e-9);
+
+    // MIDI file: one note per sounding step of a pass (ties of the same pitch merge).
+    MonoSequencer e;
+    e.patterns[0].length = 8;
+    for (int s : { 0, 2, 4, 5, 6 }) { e.patterns[0].gate[(size_t) s] = 100; }
+    e.patterns[0].tie[4] = true;                            // 4 -> 5 same pitch: one note
+    e.patterns[0].curve[0] = 50;
+    const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("sp_mono_test.mid");
+    e.writeMidiFile (0, 120.0, f);
+    juce::MidiFile mf;
+    juce::FileInputStream in (f);
+    CHECK (in.openedOk() && mf.readFrom (in));
+    int ons = 0, ccs = 0;
+    if (mf.getNumTracks() > 0)
+        for (auto* ev : *mf.getTrack (0))
+        {
+            ons += ev->message.isNoteOn() ? 1 : 0;
+            ccs += ev->message.isController() ? 1 : 0;
+        }
+    CHECK (ons == 4);
+    CHECK (ccs == 2);                                       // 50, then 0
+    f.deleteFile();
+}
+
+void testTimelinePanelForgetsRemovedDevices()
+{
+    // The panel is built with the editor and stays alive while the timeline is off. Turning the
+    // timeline on lays it out before its first refresh: it must not use a device removed meanwhile.
+    SuperPatternProcessor proc;
+    proc.setOutputDevice ({});
+    proc.setClockInput ({});
+    proc.addDevice (DrumSequencer::typeID);
+    auto* gone = proc.addDevice (MonoSequencer::typeID);
+
+    ui::TimelinePanel panel (proc);
+    ui::TimelineView* view = nullptr;
+    for (auto* c : panel.getChildren())
+        if (auto* v = dynamic_cast<ui::TimelineView*> (c)) view = v;
+    CHECK (view != nullptr);
+    if (view == nullptr) return;
+    CHECK (view->numTracks() == 2);
+
+    proc.removeDevice (gone);
+    panel.setBounds (0, 0, 1200, 300);         // what showing the panel does, before any refresh
+    CHECK (view->numTracks() == 1);
+}
+
+//==============================================================================
 // Timeline
 using timeline::Clip;
 
@@ -1248,6 +1600,12 @@ int main()
     testMelodyChordNames();
     testMelodyState();
     testMelodyMidiExport();
+    testMonoNotesAndGate();
+    testMonoTies();
+    testMonoCurve();
+    testMonoOrderAndEdits();
+    testMonoTransposeShuffleAndSwitch();
+    testMonoStateAndExport();
     testTimelineArrangement();
     testTimelineShortTracksRestsAndLoop();
     testTimelineClipValues();
@@ -1258,6 +1616,7 @@ int main()
     testTimelineSoloRun();
     testSongExport();
     testTimelineState();
+    testTimelinePanelForgetsRemovedDevices();
 
     if (failures == 0)
         std::cout << "All SuperPattern engine tests passed.\n";

@@ -459,7 +459,7 @@ void FileDragArea::paint (juce::Graphics& g)
     auto r = getLocalBounds().toFloat().reduced (1.0f);
     g.setColour (col::panelHi);
     g.fillRoundedRectangle (r, 4.0f);
-    g.setColour (col::melody.withAlpha (0.6f));
+    g.setColour (colour.withAlpha (0.6f));
     g.drawRoundedRectangle (r.reduced (1.0f), 4.0f, 1.0f);
     g.setColour (col::text);
     g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
@@ -479,6 +479,8 @@ void FileDragArea::mouseDrag (const juce::MouseEvent& e)
 // Body
 MelodySequencerBody::MelodySequencerBody (SuperPatternProcessor& p, MelodySequencer& d)
     : proc (p), seq (d),
+      patternSelector (d.selectedPattern, d.pendingPattern, d.muted,
+                       [&d] (int i) { d.requestPattern (i); }, col::melody, col::warm),
       rhythmRing (d, RhythmRing::Kind::Rhythm), tiesRing (d, RhythmRing::Kind::Ties),
       harmony (p, d), pad (p, d),
       dragArea ([this]
@@ -490,28 +492,8 @@ MelodySequencerBody::MelodySequencerBody (SuperPatternProcessor& p, MelodySequen
 {
     auto onLooks = [this] { refresh (blinkState); };
 
-    muteBtn.setClickingTogglesState (true);
-    muteBtn.setColour (juce::TextButton::buttonOnColourId, col::melody);
-    muteBtn.setTooltip ("Pattern playback on/off (mutes the pattern, the sequencer keeps running)");
-    muteBtn.onClick = [this] { seq.muted = ! muteBtn.getToggleState(); };
-    addAndMakeVisible (muteBtn);
-
-    styleLabel (patLbl, "PATTERN");   // the box title shows it
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        patternBtns[i].setButtonText (juce::String (i + 1));
-        patternBtns[i].setColour (juce::TextButton::buttonOnColourId, col::melody);
-        patternBtns[i].onClick = [this, i] { seq.requestPattern (bank * kPerBank + i); refresh (blinkState); };
-        addAndMakeVisible (patternBtns[i]);
-    }
-    for (int i = 0; i < kBanks; ++i)
-    {
-        bankBtns[i].setButtonText (juce::String::charToString ((juce::juce_wchar) ('A' + i)));
-        bankBtns[i].setColour (juce::TextButton::buttonOnColourId, col::warm);
-        bankBtns[i].onClick = [this, i] { bank = i; refresh (blinkState); };
-        addAndMakeVisible (bankBtns[i]);
-    }
-    bank = seq.selectedPattern.load() / kPerBank;
+    patternSelector.onChange = [this] { refresh (blinkState); };
+    addAndMakeVisible (patternSelector);
 
     // Rings
     rhythmRing.setTooltip ("Rhythm: drag up/down for more or fewer notes, sideways to turn the pattern. "
@@ -724,19 +706,9 @@ juce::String MelodySequencerBody::fileName (int p) const
 void MelodySequencerBody::refresh (int blink)
 {
     blinkState = blink;
-    const int p = seq.selectedPattern.load();
-    const int pending = seq.pendingPattern.load();
     auto& pat = pattern();
 
-    muteBtn.setToggleState (! seq.muted.load(), juce::dontSendNotification);
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        const int idx = bank * kPerBank + i;
-        const bool isPending = idx == pending && (blink / 8) % 2 == 0;
-        patternBtns[i].setToggleState (idx == p || isPending, juce::dontSendNotification);
-    }
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setToggleState (i == bank, juce::dontSendNotification);
+    patternSelector.refresh (blink);
 
     for (int i = 0; i < 4; ++i)
         barBtns[i].setToggleState (pat.bars.load() == kBarChoices[i], juce::dontSendNotification);
@@ -846,20 +818,14 @@ void MelodySequencerBody::resized()
 {
     // A few related controls sit in inset boxes: PATTERN, TONALITY and ARPEGGIO.
     boxes.clear();
-    const int top = 14, boxY = 12, boxH = 122;
+    const int top = 14, boxY = 10, boxH = 122;
     auto addBox = [&] (int x, int w, const char* title, inset::Surface surface = inset::Surface::dark)
     {
         boxes.push_back ({ { x, boxY, w, boxH }, title, surface });
         return inset::content (boxes.back().bounds);
     };
 
-    auto pat = addBox (14, 2 * inset::pad + 80 + 8 + 126, "PATTERN");
-    muteBtn.setBounds (pat.getX(), pat.getY(), 80, 26);
-    const int px = pat.getX() + 88, py = pat.getY();
-    for (int i = 0; i < kPerBank; ++i)
-        patternBtns[i].setBounds (px + (i % 4) * 32, py + (i / 4) * 30, 30, 28);
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setBounds (px + i * 32, py + 62, 30, 22);
+    patternSelector.setBounds (addBox (14, 2 * inset::pad + PatternSelector::innerWidth, "PATTERN"));
 
     int x = 250;
     rhythmRing.setBounds (x, top - 2, 104, 104);

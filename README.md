@@ -47,7 +47,7 @@ Classic drum-machine step sequencers are fast and fun, but they are usually tied
 - **Collapse / expand** each device (▼ / ▶, or double-click the header). A collapsed device takes a single line and shows its pattern, length, resolution and a **live mini step view**.
 - **Move** devices up and down, or **remove** them.
 - **Collapse all / Expand all** buttons.
-- Two device types: the **Drum Pattern Sequencer** and the **Melody Pattern Sequencer**. The rack is built for more (see [Architecture](docs/ARCHITECTURE.md)).
+- Three device types: the **Drum Pattern Sequencer**, the **Melody Pattern Sequencer** and the **Mono Pattern Sequencer**. The rack is built for more (see [Architecture](docs/ARCHITECTURE.md)).
 
 ### Per device
 | Control | What it does |
@@ -70,7 +70,7 @@ Classic drum-machine step sequencers are fast and fun, but they are usually tied
 - **Flam**: turn on Flam to add a flam to new steps, or click the small dot above any step. **Flam time** is set in ms.
 - **Shuffle** is set per pattern, with an amount knob.
 - **Gate** sets the note length as a percentage of a step. On long notes, only the last step is shortened.
-- **Pattern** button mutes playback while the sequencer keeps running.
+- **Pattern on / off** mutes playback while the sequencer keeps running.
 - **Edit… menu**: copy, paste, clear, shift left/right, randomize and alter, for the whole pattern or only the selected lane. *Alter* moves notes around but keeps long notes in one piece.
 - **Save .mid / Drag MIDI**: export the current pattern as a MIDI file, or drag it straight into your DAW.
 
@@ -98,6 +98,19 @@ For **bass lines, leads and arpeggios**. You don't place notes one by one. You s
 - **Copy / Paste Harmony** gives a bass and a lead the same chords. **Save .mid / Drag MIDI** export the pattern, including the pitch bends.
 
 ![Melody controls](docs/images/melody-controls.png)
+
+### Mono Pattern Sequencer
+![Mono Pattern Sequencer: note, tie, velocity and curve lanes](docs/images/mono.png)
+
+A classic **monophonic step sequencer** for bass lines, acid lines and modulation. Every step has a **note**, a **velocity** (0 = silent), a **tie** and a **curve** value, and you see all four lanes at once.
+
+- **1–32 steps** per pattern, **32 patterns** (A–D × 1–8), resolution 1/2 to 1/128 with triplets, shuffle per pattern. Steps past the length are kept.
+- **Note lane**: one octave at a time, picked with **C1–C5** on the right. Notes in other octaves show as arrows with their name.
+- **Ties**: same pitch, one long note; another pitch, **legato** (the next note starts before the tied one ends, so a mono synth with portamento slides).
+- **Curve lane** goes out as a **CC** (any number), **pitch bend** or **aftertouch**, unipolar or bipolar, stepped or **Smooth**.
+- **Play order**: forward, backward, ping-pong or random (a fixed random order, so the timeline and exports repeat it).
+- **Scale lock**: pick a key and scale and drawn notes snap to it; Random and Alter stay in it.
+- **Transpose** the output (also per clip on the timeline), **Random**, **Alter**, reverse, double, shift, and **Save .mid / Drag MIDI** (notes and curve).
 
 ### Timeline (song mode)
 ![Timeline](docs/images/timeline-panel.png)
