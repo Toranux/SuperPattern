@@ -5,6 +5,7 @@
 #include "DrumSequencer.h"
 #include "MelodySequencer.h"
 #include "MonoSequencer.h"
+#include "ChordSequencer.h"
 #include "SandboxAccess.h"
 #include "UI/TimelinePanel.h"
 #include <iostream>
@@ -1039,6 +1040,282 @@ void testMonoStateAndExport()
     f.deleteFile();
 }
 
+//==============================================================================
+// Chord Pattern Sequencer
+chord::PatternData chordData (const char* rhythm, int resolution = 2, bool sustain = false)
+{
+    chord::PatternData d;
+    d.bars = 1;
+    d.resolution = resolution;
+    d.length = (int) std::strlen (rhythm);
+    d.sustain = sustain;
+    for (int i = 0; i < chord::kMaxSteps; ++i)
+        d.rhythm[i] = i < d.length ? rhythm[i] : '.';
+    for (auto& c : d.chords) c = 0;
+    return d;
+}
+
+chord::Setup chordSetup (int instrument = 0)
+{
+    chord::Setup s;
+    s.instrument = instrument;
+    s.strumMs = 10.0f;
+    s.humanize = 0.0f;
+    s.gate = 0.9f;
+    return s;
+}
+
+void testChordVoicingAndNames()
+{
+    auto s = chordSetup();
+    // Guitar, C major: a barre shape with the root on the low string.
+    auto v = ChordSequencer::voicing (s, 0, (int) chord::ChordType::Triad);
+    const int c[6] = { 48, 55, 60, 64, 67, 72 };
+    CHECK (v.count == 6 && v.treble == 2);
+    for (int i = 0; i < 6 && i < v.count; ++i) CHECK (v.note[i] == c[i]);
+    v = ChordSequencer::voicing (s, 5, (int) chord::ChordType::Triad);      // A minor
+    CHECK (v.note[0] == 45 && v.note[3] - v.note[0] == 15);                 // minor third, an octave up
+    CHECK (ChordSequencer::voicing (s, 0, (int) chord::ChordType::Power).count == 3);
+    s.octave = 1;
+    CHECK (ChordSequencer::voicing (s, 0, 0).note[0] == 60);
+
+    // Piano: the root in the left hand, the right hand in the inversion nearest middle C.
+    auto p = chordSetup (1);
+    v = ChordSequencer::voicing (p, 0, (int) chord::ChordType::Triad);
+    CHECK (v.count == 4 && v.treble == 1 && v.note[0] == 36 && v.note[1] == 60 && v.note[2] == 64 && v.note[3] == 67);
+    v = ChordSequencer::voicing (p, 4, (int) chord::ChordType::Seventh);    // G7: G B D F
+    CHECK (v.count == 5 && v.note[0] == 43);
+    for (int i = 1; i < v.count; ++i)
+    {
+        const int pc = v.note[i] % 12;
+        CHECK (pc == 7 || pc == 11 || pc == 2 || pc == 5);
+        CHECK (std::abs (v.note[i] - 62) <= 9);
+    }
+
+    CHECK (ChordSequencer::chordName (s, 0, 0) == "C");
+    CHECK (ChordSequencer::chordName (s, 5, 0) == "Am");
+    CHECK (ChordSequencer::chordName (s, 6, 0) == "Bdim");
+    CHECK (ChordSequencer::chordName (s, 0, (int) chord::ChordType::Seventh) == "Cmaj7");
+    CHECK (ChordSequencer::chordName (s, 4, (int) chord::ChordType::Seventh) == "G7");
+    CHECK (ChordSequencer::chordName (s, 1, (int) chord::ChordType::Seventh) == "Dm7");
+    CHECK (ChordSequencer::chordName (s, 6, (int) chord::ChordType::Seventh) == "Bm7b5");
+    CHECK (ChordSequencer::chordName (s, 0, (int) chord::ChordType::Sus4) == "Csus4");
+    CHECK (ChordSequencer::chordName (s, 3, (int) chord::ChordType::Sus4) == "Fsus(#4)");
+    CHECK (ChordSequencer::chordName (s, 0, (int) chord::ChordType::Power) == "C5");
+    CHECK (ChordSequencer::romanName (s, 5) == "vi");
+}
+
+void testChordStrokes()
+{
+    const double bpms = 120.0 / 60000.0;   // beats per ms at 120 BPM
+    const auto s = chordSetup();
+
+    // Down strum: every string, low to high, 10 ms apart; ends at the gate before the next step.
+    auto d = chordData ("D...");
+    auto st = ChordSequencer::strokeNotes (d, s, 0, bpms);
+    CHECK (st.count == 6);
+    for (int i = 0; i < st.count; ++i)
+    {
+        CHECK_NEAR (st.hits[(size_t) i].start, i * 10.0 * bpms, 1.0e-9);
+        if (i > 0) CHECK (st.hits[(size_t) i].pitch > st.hits[(size_t) i - 1].pitch);
+        CHECK_NEAR (st.hits[(size_t) i].start + st.hits[(size_t) i].length, 0.25 * 0.9, 1.0e-6);
+        CHECK (st.hits[(size_t) i].velocity == 100);
+    }
+
+    // Up strum: the top four strings, high to low, a little softer; small letters softer still.
+    d = chordData ("U.u.");
+    st = ChordSequencer::strokeNotes (d, s, 0, bpms);
+    CHECK (st.count == 4 && st.hits[0].pitch == 72 && st.hits[3].pitch == 60 && st.hits[0].velocity == 85);
+    CHECK (ChordSequencer::strokeNotes (d, s, 2, bpms).hits[0].velocity == 51);
+
+    // A piano plays its chord (almost) together.
+    st = ChordSequencer::strokeNotes (chordData ("D..."), chordSetup (1), 0, bpms);
+    CHECK (st.count == 4 && st.hits[3].start < 0.01);
+
+    // Holds carry the note on; rests and other strokes end it.
+    st = ChordSequencer::strokeNotes (chordData ("D--."), s, 0, bpms);
+    CHECK_NEAR (st.hits[0].length, 0.75 * 0.9, 1.0e-6);
+
+    // Muted strokes are short; a rasgueado is four strums in one step.
+    CHECK (ChordSequencer::strokeNotes (chordData ("X..."), s, 0, bpms).hits[0].length < 0.1);
+    st = ChordSequencer::strokeNotes (chordData ("R..."), s, 0, bpms);
+    CHECK (st.count == 24);
+    for (int i = 6; i < st.count; ++i)    // each strum ends before the next one starts
+        if (st.hits[(size_t) i].pitch == st.hits[(size_t) i - 6].pitch)
+            CHECK (st.hits[(size_t) i - 6].start + st.hits[(size_t) i - 6].length < st.hits[(size_t) i].start);
+
+    // Single notes: B bass, F the fifth, digits from the bottom (past the top: an octave up).
+    auto one = [&] (const char* r) { return ChordSequencer::strokeNotes (chordData (r), s, 0, bpms).hits[0].pitch; };
+    CHECK (one ("B...") == 48 && one ("F...") == 55 && one ("O...") == 60 && one ("4...") == 64 && one ("7...") == 72);
+    CHECK (ChordSequencer::strokeNotes (chordData ("P..."), s, 0, bpms).count == 2);
+    CHECK (ChordSequencer::strokeNotes (chordData ("-..."), s, 0, bpms).count == 0);
+
+    // Let ring: a note sounds until the same string again (here the next pass of "13--").
+    st = ChordSequencer::strokeNotes (chordData ("13--", 2, true), s, 0, bpms);
+    CHECK (st.count == 1 && st.hits[0].pitch == 48);
+    CHECK (st.hits[0].length > 0.95 && st.hits[0].length < 1.0);
+    // ... or a rest, or a new chord.
+    st = ChordSequencer::strokeNotes (chordData ("1.3-", 2, true), s, 0, bpms);
+    CHECK (st.hits[0].length < 0.25);
+    d = chordData ("1", 0, true);
+    d.bars = 2;
+    d.chords[1] = 4;
+    st = ChordSequencer::strokeNotes (d, s, 0, bpms);           // 1/8 steps: rings until the G of bar 2
+    CHECK (st.hits[0].length < 0.5);
+
+    // Humanize changes timing and velocity, but the same way every time.
+    auto h = chordSetup();
+    h.humanize = 1.0f;
+    const auto a = ChordSequencer::strokeNotes (chordData ("D..."), h, 0, bpms);
+    const auto b = ChordSequencer::strokeNotes (chordData ("D..."), h, 0, bpms);
+    bool differs = false;
+    for (int i = 0; i < a.count; ++i)
+    {
+        CHECK (a.hits[(size_t) i].start == b.hits[(size_t) i].start && a.hits[(size_t) i].velocity == b.hits[(size_t) i].velocity);
+        differs = differs || a.hits[(size_t) i].velocity != 100;
+    }
+    CHECK (differs);
+}
+
+void testChordStyles()
+{
+    juce::StringArray ids;
+    for (int i = 0; i < chord::kNumStyles; ++i)
+    {
+        const auto& st = chord::kStyles[i];
+        CHECK (! ids.contains (st.id));
+        ids.add (st.id);
+        CHECK (chord::findStyle (st.id) == i);
+        const int len = (int) std::strlen (st.rhythm);
+        CHECK (len >= 1 && len <= chord::kMaxSteps);
+        for (int k = 0; k < len; ++k) CHECK (chord::isStroke (st.rhythm[k]));
+        CHECK (chord::kStepsPerBar[st.resolution] % len == 0);          // whole passes per bar
+        CHECK (st.category < chord::kNumCategories[st.instrument]);
+    }
+    for (int inst = 0; inst < chord::kNumInstruments; ++inst)           // every technique has styles
+        for (int cat = 0; cat < chord::kNumCategories[inst]; ++cat)
+        {
+            int n = 0;
+            for (int i = 0; i < chord::kNumStyles; ++i)
+                n += chord::kStyles[i].instrument == inst && chord::kStyles[i].category == cat ? 1 : 0;
+            CHECK (n >= 3);
+        }
+    CHECK (chord::findStyle ("nope") == -1);
+
+    ChordSequencer c;
+    c.applyStyle (0, chord::findStyle ("g-folk"));
+    const auto d = c.snapshot (0);
+    CHECK (d.length == 8 && d.resolution == 0 && juce::String (d.rhythm, 8) == "D-Du-uDu" && ! d.sustain);
+    CHECK (c.styleName (0) == "Folk D-DU-UDU");
+    c.patterns[0].rhythm[3] = 'U';
+    CHECK (c.styleName (0).isEmpty());                                   // edited: an own rhythm
+    c.instrument = 1;
+    c.applyStyle (0, chord::findStyle ("p-alberti"));
+    CHECK (c.styleName (0) == "Alberti bass" && c.snapshot (0).sustain == false);
+}
+
+void testChordPlaysInTime()
+{
+    Rig r;
+    auto& c = *static_cast<ChordSequencer*> (r.proc.addDevice (ChordSequencer::typeID));
+    c.humanize = 0.0f;
+    c.strum = 10.0f;
+    auto d = chordData ("D.......", 0);      // one down strum per bar of 1/8
+    for (auto& x : d.chords) x = 0;
+    c.restore (0, d);
+
+    r.head.playing = true;
+    auto ev = r.run (2.1);                   // 120 BPM: a bar = 96000 samples
+    const auto low = noteOns (ev, 48), high = noteOns (ev, 72);
+    CHECK (low.size() == 2 && high.size() == 2);
+    if (low.size() == 2 && high.size() == 2)
+    {
+        CHECK_NEAR (low[0], 0, 1);
+        CHECK_NEAR (low[1], 96000, 1);
+        CHECK_NEAR (high[0], 5 * 480, 2);    // the sixth string 50 ms later
+    }
+    CHECK (noteOns (ev).size() == 12);
+
+    // Every note ends, also when the transport stops in the middle.
+    r.head.playing = false;
+    auto rest = r.run (0.2);
+    ev.insert (ev.end(), rest.begin(), rest.end());
+    int balance = 0;
+    for (auto& e : ev) balance += e.msg.isNoteOn() ? 1 : e.msg.isNoteOff() ? -1 : 0;
+    CHECK (balance == 0);
+
+    // Off: silent, still counting.
+    c.muted = true;
+    r.head.playing = true;
+    CHECK (noteOns (r.run (1.0)).empty());
+}
+
+void testChordEditsStateAndExport()
+{
+    ChordSequencer c;
+    juce::Random rng (3);
+    for (int p = 0; p < chord::kPatterns; ++p)
+        CHECK (c.isPatternUsed (p));                     // every pattern starts with a style
+    c.clearPattern (2);
+    CHECK (! c.isPatternUsed (2));
+    c.varyRhythm (2, rng);
+    CHECK (! c.isPatternUsed (2));                       // an empty rhythm stays empty
+    c.newPattern (2, rng);
+    CHECK (c.isPatternUsed (2) && chord::kStyles[c.snapshot (2).style].instrument == 0);
+    for (int i = 0; i < 20; ++i)
+    {
+        c.varyRhythm (2, rng);
+        c.newHarmony (2, rng);
+    }
+    const auto v = c.snapshot (2);
+    for (int i = 0; i < chord::kMaxSteps; ++i) CHECK (chord::isStroke (v.rhythm[i]));
+    for (int b = 0; b < chord::kMaxBars; ++b) CHECK (v.chords[b] >= 0 && v.chords[b] <= 6);
+
+    auto d = chordData ("D-du", 3);
+    d.bars = 2;
+    c.restore (4, d);
+    c.shiftRhythm (4, 1);
+    CHECK (juce::String (c.snapshot (4).rhythm, 4) == "uD-d");
+    CHECK_NEAR (c.patternBeats (4), 8.0, 1.0e-9);
+
+    c.name = "Strums";
+    c.instrument = 1; c.key = 2; c.mode = 5; c.octave = -1; c.velocity = 90;
+    c.gate = 0.5f; c.strum = 25.0f; c.swing = 0.3f; c.humanize = 0.4f;
+    c.patterns[4].types[1] = (int) chord::ChordType::Add9;
+    c.patterns[4].sustain = true;
+    juce::XmlElement x ("Device");
+    c.saveState (x);
+    auto copy = findDeviceType (ChordSequencer::typeID)->create();
+    copy->loadState (x);
+    auto& e = *static_cast<ChordSequencer*> (copy.get());
+    CHECK (e.name == "Strums" && e.instrument.load() == 1 && e.key.load() == 2 && e.mode.load() == 5 && e.octave.load() == -1);
+    CHECK (e.velocity.load() == 90 && std::abs (e.gate.load() - 0.5f) < 0.001f && std::abs (e.strum.load() - 25.0f) < 0.001f);
+    CHECK (std::abs (e.swing.load() - 0.3f) < 0.001f && std::abs (e.humanize.load() - 0.4f) < 0.001f);
+    const auto l = e.snapshot (4);
+    CHECK (l.bars == 2 && l.resolution == 3 && l.length == 4 && l.sustain && l.types[1] == (int) chord::ChordType::Add9);
+    CHECK (juce::String (l.rhythm, 4) == "uD-d");
+    CHECK (l.style == c.snapshot (4).style);
+
+    // MIDI file: a pass of the loop, every note ended.
+    ChordSequencer m;
+    m.humanize = 0.0f;
+    m.restore (0, chordData ("D.U.", 2));               // 1 bar of 1/16: 4 down + 4 up strums
+    const auto f = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("sp_chord_test.mid");
+    m.writeMidiFile (0, 120.0, f);
+    juce::MidiFile mf;
+    juce::FileInputStream in (f);
+    CHECK (in.openedOk() && mf.readFrom (in));
+    int ons = 0, offs = 0;
+    if (mf.getNumTracks() > 0)
+        for (auto* ev : *mf.getTrack (0))
+        {
+            ons += ev->message.isNoteOn() ? 1 : 0;
+            offs += ev->message.isNoteOff() ? 1 : 0;
+        }
+    CHECK (ons == 4 * 6 + 4 * 4 && offs == ons);
+    f.deleteFile();
+}
+
 void testTimelinePanelForgetsRemovedDevices()
 {
     // The panel is built with the editor and stays alive while the timeline is off. Turning the
@@ -1606,6 +1883,11 @@ int main()
     testMonoOrderAndEdits();
     testMonoTransposeShuffleAndSwitch();
     testMonoStateAndExport();
+    testChordVoicingAndNames();
+    testChordStrokes();
+    testChordStyles();
+    testChordPlaysInTime();
+    testChordEditsStateAndExport();
     testTimelineArrangement();
     testTimelineShortTracksRestsAndLoop();
     testTimelineClipValues();

@@ -162,8 +162,8 @@ namespace
         return img;
     }
 
-    /** Dark wood: wavy grain lines with fine fibres. */
-    juce::Image makeWood()
+    /** Wood: wavy grain lines with fine fibres, from `dark` to `light`. */
+    juce::Image makeWood (juce::Colour dark, juce::Colour light)
     {
         juce::Image img (juce::Image::RGB, tileW, tileH, false);
         juce::Random rnd (99);
@@ -171,7 +171,6 @@ namespace
         std::vector<float> fibre ((size_t) (tileW * tileH));
         for (auto& f : fibre)
             f = rnd.nextFloat();
-        const juce::Colour dark (0xff2e1d13), light (0xff5b3a24);
         for (int y = 0; y < tileH; ++y)
             for (int x = 0; x < tileW; ++x)
             {
@@ -199,15 +198,24 @@ namespace
         static const juce::Image graphite = makeMetal (0.15f);
         static const juce::Image steel = makeMetal (0.245f);
         static const juce::Image aluminium = makeMetal (0.37f);
-        static const juce::Image wood = makeWood();
+        static const juce::Image wood = makeWood (juce::Colour (0xff2e1d13), juce::Colour (0xff5b3a24));
+        static const juce::Image ebony = makeWood (juce::Colour (0xff0d0907), juce::Colour (0xff2b211b));
         switch (s)
         {
             case Surface::graphite:  return graphite;
             case Surface::aluminium: return aluminium;
             case Surface::wood:      return wood;
+            case Surface::ebony:     return ebony;
             default:                 return steel;
         }
     }
+}
+
+void fillSurface (juce::Graphics& g, juce::Rectangle<float> r, Surface surface, float cornerSize)
+{
+    // Offset by the position so two areas don't show the same grain.
+    g.setFillType (juce::FillType (texture (surface), juce::AffineTransform::translation (r.getX() * 3.0f, r.getY())));
+    g.fillRoundedRectangle (r, cornerSize);
 }
 
 juce::Rectangle<int> content (juce::Rectangle<int> box)
@@ -221,19 +229,17 @@ void paint (juce::Graphics& g, const std::vector<Box>& boxes, juce::Colour accen
     {
         const auto r = b.bounds.toFloat();
         const bool plate = b.surface != Surface::dark;
+        const bool woody = b.surface == Surface::wood || b.surface == Surface::ebony;
         if (plate)
         {
-            // Texture, offset by the box position so two boxes don't show the same grain.
-            g.setFillType (juce::FillType (texture (b.surface),
-                                           juce::AffineTransform::translation ((float) (b.bounds.getX() * 3), (float) b.bounds.getY())));
-            g.fillRoundedRectangle (r, 5.0f);
+            fillSurface (g, r, b.surface, 5.0f);
             // Light from above: a brighter top, a darker bottom, a light top edge, a dark outline.
             g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.07f), 0.0f, r.getY(),
                                                      juce::Colours::black.withAlpha (0.2f), 0.0f, r.getBottom(), false));
             g.fillRoundedRectangle (r, 5.0f);
             g.setColour (juce::Colours::black.withAlpha (0.6f));
             g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
-            g.setColour (juce::Colours::white.withAlpha (b.surface == Surface::wood ? 0.10f : b.surface == Surface::aluminium ? 0.24f : 0.16f));
+            g.setColour (juce::Colours::white.withAlpha (woody ? 0.10f : b.surface == Surface::aluminium ? 0.24f : 0.16f));
             g.fillRect (r.getX() + 5.0f, r.getY() + 1.0f, r.getWidth() - 10.0f, 1.0f);
         }
         else
@@ -259,7 +265,7 @@ void paint (juce::Graphics& g, const std::vector<Box>& boxes, juce::Colour accen
             // Engraved: a dark shadow under light text.
             g.setColour (juce::Colours::black.withAlpha (0.7f));
             g.drawText (b.title, text.translated (0, 1), juce::Justification::centredLeft, false);
-            g.setColour (b.surface == Surface::wood ? juce::Colour (0xffeedcc0) : juce::Colour (0xffd2d8e2));
+            g.setColour (woody ? juce::Colour (0xffeedcc0) : juce::Colour (0xffd2d8e2));
         }
         else
         {

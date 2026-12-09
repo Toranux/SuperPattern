@@ -72,6 +72,17 @@ One character per step. Levels: `.` off, `1` soft, `2` medium, `3` hard. A lane 
 
 `length`, `resolution`, `direction`, `shuffle` and `steps`: `[{"note": "C1", "velocity": 100, "tie": false, "curve": 64}]`. Velocity 0 = no note; `curve` `null` = nothing drawn. A step can be addressed with `"index"`.
 
+### Chord pattern format
+
+`bars` (1, 2, 4, 8), `resolution` (`1/8`, `1/8T`, `1/16`, `1/16T`), `length` (1–32), `sustain` (let ring), `rhythm` and `chords`.
+`rhythm` is one stroke letter per step: `D` down, `U` up, `X` muted, `M` palm mute, `R` rasgueado, `>` / `<` rolled, `B` bass, `F` alternate bass, `O` bass octave, `T` upper part, `P` pinch, `1`–`9` one chord note, `-` hold, `.` rest; a small letter is soft. Writing it also sets `length`.
+`chords` is one entry per bar: a scale degree `0`–`6`, or `{"degree": 4, "type": "7th"}` (types: Triad, 7th, 6th, Add9, Sus2, Sus4, Power). A reading adds each chord's `name`, `roman` and `notes`, and `styleName` ("" once the rhythm was edited).
+`style` (e.g. `"g-folk"` or `"Folk D-DU-UDU"`) writes a ready-made rhythm first, then the other values of the same call apply. `list_device_types` → `reference.styles` lists all 30 with their rhythm; the device setting `instrument` (Guitar / Piano) decides how they sound.
+
+```json
+{ "style": "g-travis", "bars": 4, "chords": [0, 5, {"degree": 3, "type": "Add9"}, 4] }
+```
+
 ### Timeline
 
 `set_track` takes `clips`: `[{"pattern": "A1", "repeats": 4, "values": {"gate": 0.4, "volume": 90}}, {"pattern": "rest"}]`. The value ids per device are in `list_device_types` → `clipParameters`. `update_timeline` turns song mode on and sets loop, end marker and the start position.
@@ -79,7 +90,7 @@ One character per step. Levels: `.` off, `1` soft, `2` medium, `3` hard. A lane 
 ## Adding to the API
 
 - **A new setting on a device:** one line in its `settingsFields()` (`Source/Control/<Device>Remote.cpp`), or in `patternFields()` for a pattern value. Reading, writing, range checks and the JSON schema come from that line.
-- **A new device type:** implement the remote part of `sp::Device` (`settingsFields`, `getPattern`, `setPattern`, `describePattern`, `isPatternUsed`, `actions`). The rack, pattern, timeline and export tools then work for it with no change.
+- **A new device type:** implement the remote part of `sp::Device` (`settingsFields`, `getPattern`, `setPattern`, `describePattern`, `isPatternUsed`, `actions`, and `describeExtra` for reference such as ready-made styles). The rack, pattern, timeline and export tools then work for it with no change.
 - **A new tool:** add it in `Source/Control/ControlApi.cpp` or `ControlSong.cpp` with `add (name, description, properties, required, readOnly, handler)`. Write the description for an AI reader. Throw `control::fail ("what to fix")` for bad input.
 - Add a test to `tests/ControlTests.cpp`, refresh the saved tool list with `SP_UPDATE_SNAPSHOT=1 ./build/SuperPatternControlTests`, and add a line to the [changelog](../CHANGELOG.md).
 - **Changing or removing a feature counts too.** The AI side must follow every change to the plugin. `testAiSideIsUpToDate` fails when the saved tool list is stale, a device type is missing from the guide, or a setting has no description.

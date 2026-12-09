@@ -143,6 +143,7 @@ public:
     virtual juce::var getPattern (int /*p*/)     { return {}; }
     virtual void setPattern (int /*p*/, const juce::var&) { control::fail ("This device has no patterns"); }
     virtual juce::var describePattern()          { return {}; }       // JSON schema "properties" of a pattern
+    virtual juce::var describeExtra()            { return {}; }       // more reference for the AI (e.g. ready-made styles)
     virtual bool isPatternUsed (int /*p*/) const { return false; }    // has anything in it
     virtual std::vector<control::Action> actions() { return {}; }     // clear, shift, randomize ...
     /** Show / play pattern p (queued to the next bar while playing). */

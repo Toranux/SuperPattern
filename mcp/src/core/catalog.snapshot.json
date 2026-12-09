@@ -318,7 +318,7 @@
       "properties": {
         "type": {
           "type": "string",
-          "description": "Device type, e.g. drum-pattern, melody-pattern, mono-pattern (see list_device_types)"
+          "description": "Device type, e.g. drum-pattern, melody-pattern, mono-pattern, chord-pattern (see list_device_types)"
         },
         "name": {
           "type": "string",

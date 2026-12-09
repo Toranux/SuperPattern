@@ -81,10 +81,12 @@ set(SP_ENGINE_SOURCES
     Source/DrumSequencer.cpp
     Source/MelodySequencer.cpp
     Source/MonoSequencer.cpp
+    Source/ChordSequencer.cpp
     Source/Control/DeviceRemote.cpp
     Source/Control/DrumRemote.cpp
     Source/Control/MelodyRemote.cpp
     Source/Control/MonoRemote.cpp
+    Source/Control/ChordRemote.cpp
     Source/Control/ControlApi.cpp
     Source/Control/ControlSong.cpp
     Source/Control/ControlGuide.cpp
@@ -98,6 +100,7 @@ set(SP_UI_SOURCES
     Source/UI/DrumSequencerUI.cpp
     Source/UI/MelodySequencerUI.cpp
     Source/UI/MonoSequencerUI.cpp
+    Source/UI/ChordSequencerUI.cpp
     Source/UI/PatternSelector.cpp
     Source/UI/TimelinePanel.cpp)
 

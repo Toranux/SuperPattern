@@ -18,6 +18,7 @@ namespace
     {
         if (d.typeId == "melody-pattern") return col::melody;
         if (d.typeId == "mono-pattern")   return col::mono;
+        if (d.typeId == "chord-pattern")  return col::chord;
         return col::accent;
     }
 

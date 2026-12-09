@@ -37,6 +37,7 @@ Artefacts: `build/SuperPattern_artefacts/Release/{AU,VST3,Standalone}`.
 - `Source/DrumSequencer.*` and `Source/UI/DrumSequencerUI.*`: the drum pattern device (10 lanes, 64 steps, 32 patterns, ties, flams).
 - `Source/MelodySequencer.*` and `Source/UI/MelodySequencerUI.*`: the melody device (rhythm + ties rings, tonality, harmony per bar, drawn contour, arpeggio; 32 patterns).
 - `Source/MonoSequencer.*` and `Source/UI/MonoSequencerUI.*`: the mono step device (note, tie, velocity and curve lanes per step, 1-32 steps, 32 patterns; curve goes out as CC / pitch bend / aftertouch).
+- `Source/ChordSequencer.*` and `Source/UI/ChordSequencerUI.*`: the chord device (Guitar / Piano voicings, styles grouped by technique, a rhythm row of stroke letters, one chord + chord type per bar; 32 patterns; 1960s wood look with its own `VintageLookAndFeel`).
 - `Source/Timeline.*` and `Source/UI/TimelinePanel.*`: song mode (per-device tracks of pattern clips + per-clip parameter values) and its bottom panel.
 - `Source/SongExport.*`: MIDI export of the timeline (offline render on device copies).
 - `Source/Control/`: the AI control API (tools as JSON, HTTP server on 127.0.0.1) and `mcp/`: the MCP adapter for Claude, ChatGPT and others. See `docs/AI_CONTROL.md`.

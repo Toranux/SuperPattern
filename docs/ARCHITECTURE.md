@@ -12,6 +12,7 @@ Source/
 ├── DrumSequencer.{h,cpp}     The Drum Pattern Sequencer device (patterns, ties, flams, export)
 ├── MelodySequencer.{h,cpp}   The Melody Pattern Sequencer device
 ├── MonoSequencer.{h,cpp}     The Mono Pattern Sequencer device (note, tie, velocity and curve lanes)
+├── ChordSequencer.{h,cpp}    The Chord Pattern Sequencer device (guitar / piano voicings, styles, stroke rhythm)
 ├── Timeline.{h,cpp}          Song mode: per-device tracks of pattern clips and clip values
 ├── Control/                  Remote control for AIs and scripts (see AI_CONTROL.md)
 │   ├── Remote.h                  FieldList: one line per setting gives read, write, checks and JSON schema
@@ -27,7 +28,8 @@ Source/
     ├── DeviceUIRegistry.cpp      Maps a device to its panel (UI side)
     ├── DrumSequencerUI.{h,cpp}   Drum sequencer panel, step grid, MIDI drag area
     ├── MelodySequencerUI.{h,cpp} Melody sequencer panel
-    └── MonoSequencerUI.{h,cpp}   Mono sequencer panel and its lanes
+    ├── MonoSequencerUI.{h,cpp}   Mono sequencer panel and its lanes
+    └── ChordSequencerUI.{h,cpp}  Chord sequencer panel (1960s look: VintageLookAndFeel, chord labels, stroke row)
 tests/EngineTests.cpp         Headless engine tests (CTest)
 tests/ControlTests.cpp        Tests of the control API and its HTTP server (CTest)
 mcp/                          MCP server for AI apps (Node.js); claude/ and chatgpt/ hold the setup for each
