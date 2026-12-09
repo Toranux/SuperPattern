@@ -5,6 +5,10 @@ project(SuperPattern VERSION 1.2.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Windows: link the C++ runtime statically, so the app and the VST3 run on PCs
+# without the Visual C++ Redistributable installed.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 option(SP_COPY_PLUGINS       "Install the plugins into the user's plug-in folders after building" ON)
 option(SP_BUILD_TESTS        "Build the engine tests (ctest)" OFF)
 option(SP_BUILD_SCREENSHOTS  "Build the tool that renders the documentation screenshots" OFF)
