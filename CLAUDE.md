@@ -39,9 +39,10 @@ Artefacts: `build/SuperPattern_artefacts/Release/{AU,VST3,Standalone}`.
 - `Source/MonoSequencer.*` and `Source/UI/MonoSequencerUI.*`: the mono step device (note, tie, velocity and curve lanes per step, 1-32 steps, 32 patterns; curve goes out as CC / pitch bend / aftertouch).
 - `Source/Timeline.*` and `Source/UI/TimelinePanel.*`: song mode (per-device tracks of pattern clips + per-clip parameter values) and its bottom panel.
 - `Source/SongExport.*`: MIDI export of the timeline (offline render on device copies).
+- `Source/Control/`: the AI control API (tools as JSON, HTTP server on 127.0.0.1) and `mcp/`: the MCP adapter for Claude, ChatGPT and others. See `docs/AI_CONTROL.md`.
 - `Source/StandaloneApp.cpp`: custom Standalone app (native OS window). Enabled by `JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1`.
 - `Source/PluginEditor.*`: toolbar + scrollable rack + timeline panel. `Source/UI/DeviceComponent.*`: generic device header and collapse.
-- `tests/EngineTests.cpp`: headless engine tests. `tools/RenderScreenshots.cpp`: doc screenshots.
+- `tests/EngineTests.cpp`: headless engine tests. `tests/ControlTests.cpp`: control API and server tests. `tools/RenderScreenshots.cpp`: doc screenshots.
 - `docs/`: user and developer docs. `README.md` is the landing page.
 
 ## Rules that matter
@@ -56,6 +57,8 @@ Artefacts: `build/SuperPattern_artefacts/Release/{AU,VST3,Standalone}`.
 8. Code style: JUCE style (4 spaces, a space before `(` in calls, braces on their own line, `juce::` prefixes).
 
 ## When changing things
+
+- **The AI side must always follow the plugin.** Any feature you add, change or remove (a setting, a control, a device, a pattern field, a timeline option, a menu item) must be updated in the control API in the same change: `settingsFields()` / `patternFields()` in `Source/Control/*Remote.cpp`, or a tool in `ControlApi.cpp` / `ControlSong.cpp`. Also update the descriptions the AI reads (field help, tool descriptions, and `Source/Control/ControlGuide.cpp`, which must explain what it does and how it differs from similar things), add a check to `tests/ControlTests.cpp`, and refresh the saved tool list: `SP_UPDATE_SNAPSHOT=1 ./build/SuperPatternControlTests`. The test `testAiSideIsUpToDate` fails when the tool list is stale, a device type is missing from the guide, or a field has no description. The AI must never be able to do less than the UI, and removed features must be removed there too. Then update `docs/AI_CONTROL.md` and `CHANGELOG.md`.
 
 - Engine change: add or adjust a test in `tests/EngineTests.cpp`, then run ctest.
 - UI change: re-render the screenshots, and update `docs/USER_GUIDE.md` and `README.md` if a control changed.

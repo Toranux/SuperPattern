@@ -2,6 +2,16 @@
 
 All notable changes to SuperPattern are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### AI control (MCP)
+- **Claude, ChatGPT and any other AI can now play and edit SuperPattern.** The plugin runs a small control server on this computer only (`127.0.0.1:7437`) that reaches everything the window can do: add and remove devices, every setting, every step of every drum, melody and mono pattern, actions (shift, randomize, transpose ...), the timeline (tracks, clips, clip values, loop, end marker), MIDI routing and tempo, play / stop / seek, project files, and MIDI export. Wrong values are refused with a message that says what is allowed.
+- The new `mcp/` folder holds the MCP server (Node.js) that turns this into tools for AI apps: `mcp/claude/` (Claude Desktop and Claude Code) and `mcp/chatgpt/` (ChatGPT, over a tunnel). The tool list comes from the plugin, so a new feature needs no change there. Other AIs can use the same two entry points (stdio and HTTP) or the OpenAPI file at `/openapi.json`.
+- **⚙ Settings → Let AI assistants play and edit this** turns it off (also: environment variable `SUPERPATTERN_CONTROL=0`). It is left out of the Mac App Store build.
+- The AI guide explains **Repeats, Loop and End** with recipes (a clip's repeats, the loop section and its count, the end marker, what happens without an end), and the tool descriptions say how they differ.
+- A test now fails when the AI side is out of date with the plugin (stale tool list, undescribed setting, device missing from the guide).
+- Docs: [AI control](docs/AI_CONTROL.md), [mcp/README.md](mcp/README.md).
+
 ## [1.2.0] – 2026-12-02
 
 ### Mono Pattern Sequencer (new device)

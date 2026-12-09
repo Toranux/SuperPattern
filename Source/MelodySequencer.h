@@ -122,15 +122,23 @@ public:
     void   renderPattern (int p, double fromPpq, double toPpq, double originPpq, const Block&, juce::MidiBuffer&) override;
     const std::vector<timeline::Param>& getParams() const override;
 
+    // Remote control (Source/Control/MelodyRemote.cpp)
+    control::FieldList settingsFields() override;
+    juce::var getPattern (int p) override;
+    void setPattern (int p, const juce::var&) override;
+    juce::var describePattern() override;
+    bool isPatternUsed (int p) const override;
+    std::vector<control::Action> actions() override;
+
     // Editing (message thread)
-    void requestPattern (int index);
+    void requestPattern (int index) override;
     melody::PatternData snapshot (int p) const;
     void restore (int p, const melody::PatternData&);
     void newHarmony (int p, juce::Random&);
     void newMelody (int p, juce::Random&);
     void clearMelody (int p);
     void shiftPattern (int p, int direction);
-    juce::File writeMidiFile (int p, double bpm, const juce::File&) const;
+    juce::File writeMidiFile (int p, double bpm, const juce::File&) const override;
     melody::Tonality tonality() const;
 
     //==========================================================================

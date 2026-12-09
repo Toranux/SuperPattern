@@ -27,6 +27,7 @@ SuperPattern makes no sound of its own. You program patterns, and it sends them 
 - [Download & install](#download--install)
 - [Quick start](#quick-start)
 - [Using it with MPC Beats](#using-it-with-mpc-beats)
+- [Play it with an AI](#play-it-with-an-ai)
 - [Documentation](#documentation)
 - [Building from source](#building-from-source)
 - [Platform support](#platform-support)
@@ -200,6 +201,12 @@ The step-by-step guide, with plugin vs standalone and troubleshooting, is in **[
 
 ---
 
+## Play it with an AI
+
+Claude, ChatGPT and other AI assistants can build and play patterns for you. SuperPattern runs a small control server on your own computer, and the [`mcp/`](mcp/README.md) folder connects it to AI apps through MCP. Ask *"make a dark minor techno loop at 128 bpm and play it"* and the AI adds the devices, writes every step, sets the tempo and presses play. It can reach every control the window has. Setup for [Claude](mcp/claude/README.md) and [ChatGPT](mcp/chatgpt/README.md); details in [AI control](docs/AI_CONTROL.md). You can turn it off in ⚙ Settings.
+
+---
+
 ## Documentation
 
 | Document | For |
@@ -208,6 +215,7 @@ The step-by-step guide, with plugin vs standalone and troubleshooting, is in **[
 | [Platforms](docs/PLATFORMS.md) | Installing and routing MIDI on macOS, Windows and Linux |
 | [MPC Beats guide](docs/MPC_BEATS.md) | Setup, plugin vs standalone, troubleshooting |
 | [Building](docs/BUILDING.md) | Compiling, tests, screenshots, releases |
+| [AI control](docs/AI_CONTROL.md) | The control API and the MCP server for Claude, ChatGPT and other AIs |
 | [Architecture](docs/ARCHITECTURE.md) | How the code works and how to add a new device type |
 | [Changelog](CHANGELOG.md) | What changed in each version |
 | [Contributing](CONTRIBUTING.md) | How to send changes |

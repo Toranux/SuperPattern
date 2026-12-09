@@ -43,6 +43,12 @@ public:
     bool saveProject (const juce::File&);
     bool loadProject (const juce::File&);
     void newProject();
+    /** The project as XML text (like a project file: no routing) and back. Used by the control API. */
+    juce::String exportProjectText() const;
+    bool importProjectText (const juce::String&);
+    /** App-wide on/off settings (shared by every instance, kept next to the recent projects). */
+    static bool getAppFlag (const juce::String& key, bool fallback);
+    static void setAppFlag (const juce::String& key, bool value);
     juce::File getProjectFile() const;
     juce::StringArray getRecentProjects() const;          // newest first, max 20
     void forgetRecentProject (const juce::File&);

@@ -34,3 +34,7 @@ See [Adding a new device type](docs/ARCHITECTURE.md#adding-a-new-device-type). D
 By contributing you agree that your contributions are licensed under the [AGPL-3.0](LICENSE).
 
 SuperPattern is also published on the Mac App Store, which the AGPL alone doesn't allow. By opening a pull request you also agree that Toranux may distribute your contribution as part of SuperPattern under other terms, such as the App Store's. See [LICENSING.md](LICENSING.md).
+
+## The AI control API must follow every change
+
+SuperPattern can be controlled by AI assistants through `Source/Control/` and `mcp/` (see [docs/AI_CONTROL.md](docs/AI_CONTROL.md)). If your change adds, changes or removes anything a user can do, change the control API in the same pull request, update the guide text in `Source/Control/ControlGuide.cpp`, add a test in `tests/ControlTests.cpp`, and refresh the saved tool list with `SP_UPDATE_SNAPSHOT=1 ./build/SuperPatternControlTests`. The control tests fail when it is out of date.

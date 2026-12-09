@@ -6,6 +6,7 @@
 #include <memory>
 #include <vector>
 #include "Timeline.h"
+#include "Control/Remote.h"
 
 namespace sp
 {
@@ -128,6 +129,26 @@ public:
         const float v = automation[(size_t) param].load();
         return timeline::isSet (v) ? v : own;
     }
+
+    // ---- remote control (AI / scripts; message thread only) --------------------
+    // Everything the panel can change is also reachable as JSON. A device lists its settings
+    // once (settingsFields), its patterns as JSON, and the things it can do to a pattern.
+    // See Control/Remote.h and docs/AI_CONTROL.md.
+
+    /** Shared settings (name, channel ...). Subclasses call the base first, then add their own. */
+    virtual control::FieldList settingsFields();
+    juce::var getSettings()                      { return settingsFields().toVar(); }
+    void setSettings (const juce::var& patch)    { settingsFields().apply (patch); }
+    /** One pattern as JSON; setPattern merges a (partial) JSON pattern into it. Both throw control::ApiError. */
+    virtual juce::var getPattern (int /*p*/)     { return {}; }
+    virtual void setPattern (int /*p*/, const juce::var&) { control::fail ("This device has no patterns"); }
+    virtual juce::var describePattern()          { return {}; }       // JSON schema "properties" of a pattern
+    virtual bool isPatternUsed (int /*p*/) const { return false; }    // has anything in it
+    virtual std::vector<control::Action> actions() { return {}; }     // clear, shift, randomize ...
+    /** Show / play pattern p (queued to the next bar while playing). */
+    virtual void requestPattern (int /*p*/) {}
+    /** Writes pattern p as a MIDI file. */
+    virtual juce::File writeMidiFile (int /*p*/, double /*bpm*/, const juce::File&) const { return {}; }
 
     // ---- state ---------------------------------------------------------------
     virtual void saveState (juce::XmlElement& e) const

@@ -13,6 +13,12 @@ Source/
 ├── MelodySequencer.{h,cpp}   The Melody Pattern Sequencer device
 ├── MonoSequencer.{h,cpp}     The Mono Pattern Sequencer device (note, tie, velocity and curve lanes)
 ├── Timeline.{h,cpp}          Song mode: per-device tracks of pattern clips and clip values
+├── Control/                  Remote control for AIs and scripts (see AI_CONTROL.md)
+│   ├── Remote.h                  FieldList: one line per setting gives read, write, checks and JSON schema
+│   ├── ControlApi.{h,cpp}        The tools (rack, transport, routing, projects); ControlSong.cpp: patterns, timeline, export
+│   ├── ControlServer.{h,cpp}     HTTP server on 127.0.0.1; runs every call on the message thread
+│   ├── ControlGuide.cpp          The guide an AI reads first (get_guide)
+│   └── *Remote.cpp               Each device's settings, pattern format and actions as JSON
 ├── StandaloneApp.cpp         Standalone app with a native OS window (replaces JUCE's default app)
 ├── PluginEditor.{h,cpp}      Main window: toolbar, project menu, scrollable rack, timeline panel
 └── UI/
@@ -23,6 +29,8 @@ Source/
     ├── MelodySequencerUI.{h,cpp} Melody sequencer panel
     └── MonoSequencerUI.{h,cpp}   Mono sequencer panel and its lanes
 tests/EngineTests.cpp         Headless engine tests (CTest)
+tests/ControlTests.cpp        Tests of the control API and its HTTP server (CTest)
+mcp/                          MCP server for AI apps (Node.js); claude/ and chatgpt/ hold the setup for each
 tools/RenderScreenshots.cpp   Renders docs/images
 ```
 
@@ -44,6 +52,15 @@ Rules:
 - `order` (display order) and the `owned` list live on the message thread under `rackLock`.
 - The MIDI output port is swapped under a `SpinLock`. The audio thread only uses `ScopedTryLock` and skips the block if the port is being replaced.
 - Fields that only the message thread uses (`Device::name`, `Device::collapsed`) are plain members.
+
+## Remote control
+
+`Source/Control/` lets an AI do everything the window does. It sits next to the engine, not in the UI: the tools call the same functions the panels call (`addDevice`, `restore`, `Track::setClips` ...), on the message thread, so the audio-thread rules above hold unchanged.
+
+- A device lists its settings once as a `control::FieldList` (`settingsFields()`); the list reads, writes (with range checks) and describes them (JSON schema). Patterns are read and written as JSON through `getPattern` / `setPattern`, which edit a `PatternData` copy and `restore()` it, so the same clamping applies as in the UI.
+- `control::Api` is the list of tools (`Tool`: name, description, schema, handler). It knows nothing about networking, so the tests call it directly.
+- `control::Server` is one HTTP server per process (`127.0.0.1`, ports 7437-7446). A request is queued to the message thread, run there, and the reply goes back. All processors in the process register with it.
+- The adapter in `mcp/` reads `GET /tools`. Adding a tool or a device setting needs no change in `mcp/`.
 
 ## Transport
 

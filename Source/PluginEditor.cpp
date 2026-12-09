@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "Control/ControlServer.h"
 
 using namespace sp::ui;
 
@@ -289,6 +290,14 @@ void SuperPatternEditor::showSettingsMenu()
                [this] { proc.previewOnSelect = ! proc.previewOnSelect.load(); });
     m.addItem ("Play note when the Note value changes", true, proc.previewOnNoteChange.load(),
                [this] { proc.previewOnNoteChange = ! proc.previewOnNoteChange.load(); });
+   #if SP_CONTROL_SERVER
+    m.addSeparator();
+    m.addSectionHeader ("AI assistants (MCP)");
+    const int port = sp::control::Server::getPort();
+    m.addItem ("Let AI assistants play and edit this" + (port > 0 ? " (port " + juce::String (port) + ")" : juce::String()),
+               true, sp::control::Server::isEnabled(),
+               [] { sp::control::Server::setEnabled (! sp::control::Server::isEnabled()); });
+   #endif
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (settingsBtn));
 }
 
