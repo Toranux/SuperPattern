@@ -4,8 +4,20 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Chord Pattern Sequencer (new device)
+- A fourth device type in **+ ADD DEVICE**: chords played like a **guitarist** or a **pianist**. Pick **Guitar** (six-string barre voicings, strums run across the strings) or **Piano** (bass in the left hand, chord in the right hand near middle C).
+- **30 ready-made styles** in techniques. Guitar: **Strumming** (downstrokes, upstrokes, down-up, folk D-DU-UDU, pop 16ths, ballad), **Arpeggios** (ascending, descending, Travis picking, p-i-m-a fingerpicking, pinch), **Percussive** (palm muting, chucking, rasgueado, funk scratch) and **Pulgar** (thumb + chord, pulgar melody, thumb + strum). Piano: **Block chords** (solid, rolled up / down, quarter pulse, eighth pumping), **Arpeggios** (ascending, descending, cross-hand sweep, Alberti bass) and **Bass + chord** (oom-pah / stride, ballad split 1-5-8, syncopated comping).
+- A style is only a start: the **rhythm row** (1–32 steps, 1/8, 1/8T, 1/16, 1/16T) can be painted stroke by stroke: down / up strum, muted chuck, palm mute, rasgueado, rolled up / down, bass, alternate bass, bass octave, upper part, pinch, single chord notes 1–9, hold and rest. Soft (ghost) strokes with **Soft** or Shift.
+- **One chord per bar** (1, 2, 4 or 8 bars) from the key and mode, with a type per bar: triad, 7th, 6th, add9, sus2, sus4 or power chord. Drag a chord up or down, or click it for a menu.
+- **Automatic**: **Auto** picks a style and a progression, **New chords** a new progression, **Vary** changes a few strokes.
+- **Let ring** per pattern, and **Velocity, Gate, Strum** (ms between strings), **Swing** and **Human** (small changes of timing and velocity that repeat the same on every pass).
+- **What plays** shows the notes of the pattern under its chords. Save .mid and Drag MIDI export it.
+- Timeline value lanes: volume, gate, velocity, strum, swing, humanize, key, octave and mute.
+- A new look for it: a 1960s console in walnut with black-wood boxes, a brushed-aluminium plate with chrome knobs, and copper lamps.
+- The AI control reaches all of it (`chord-pattern`; styles by name or id, rhythm as text, chords as degree + type).
+
 ### AI control (MCP)
-- **Claude, ChatGPT and any other AI can now play and edit SuperPattern.** The plugin runs a small control server on this computer only (`127.0.0.1:7437`) that reaches everything the window can do: add and remove devices, every setting, every step of every drum, melody and mono pattern, actions (shift, randomize, transpose ...), the timeline (tracks, clips, clip values, loop, end marker), MIDI routing and tempo, play / stop / seek, project files, and MIDI export. Wrong values are refused with a message that says what is allowed.
+- **Claude, ChatGPT and any other AI can now play and edit SuperPattern.** The plugin runs a small control server on this computer only (`127.0.0.1:7437`) that reaches everything the window can do: add and remove devices, every setting, every step of every drum, melody, mono and chord pattern, actions (shift, randomize, transpose ...), the timeline (tracks, clips, clip values, loop, end marker), MIDI routing and tempo, play / stop / seek, project files, and MIDI export. Wrong values are refused with a message that says what is allowed.
 - The new `mcp/` folder holds the MCP server (Node.js) that turns this into tools for AI apps: `mcp/claude/` (Claude Desktop and Claude Code) and `mcp/chatgpt/` (ChatGPT, over a tunnel). The tool list comes from the plugin, so a new feature needs no change there. Other AIs can use the same two entry points (stdio and HTTP) or the OpenAPI file at `/openapi.json`.
 - **⚙ Settings → Let AI assistants play and edit this** turns it off (also: environment variable `SUPERPATTERN_CONTROL=0`). It is left out of the Mac App Store build.
 - The AI guide explains **Repeats, Loop and End** with recipes (a clip's repeats, the loop section and its count, the end marker, what happens without an end), and the tool descriptions say how they differ.

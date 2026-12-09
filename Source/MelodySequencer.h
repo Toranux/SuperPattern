@@ -166,6 +166,8 @@ public:
     static Note noteAt (const melody::PatternData&, const melody::Tonality&, long long step, float gate, int vel, int accent);
     static juce::String chordName (const melody::Tonality&, int degree);
     static juce::String romanName (const melody::Tonality&, int degree);
+    /** A common chord progression for 8 bars (scale degrees 0-6); `bars` = 2 gets a call and answer. */
+    static void makeProgression (int* chords, int bars, juce::Random&);
 
 private:
     void generate (int patternIndex, double fromPpq, double toPpq, double originPpq, const Block&, juce::MidiBuffer&);

@@ -33,6 +33,16 @@ devices to the rack, writing patterns into them, and playing them. Everything th
    `get_pattern` lists them in `notes`. Set the tonality first, then the rhythm, chords and contour.
 3. **mono-pattern** (a bass or lead line): up to 32 steps, each with `note`, `velocity` (0 = no note), `tie`
    and a `curve` value that is sent as CC, pitch bend or aftertouch (`curveDest`, `curveCC`). Direction and shuffle per pattern.
+4. **chord-pattern** (accompaniment, channel 1): plays FULL CHORDS like a guitarist or a pianist. The device setting
+   `instrument` is "Guitar" (six-string barre voicings, strums run across the strings, `strum` = ms between strings) or
+   "Piano" (bass in the left hand, close chord in the right hand). A pattern has one chord per bar (`chords`: scale degree
+   0-6 and a `type`: Triad, 7th, 6th, Add9, Sus2, Sus4, Power, all built from the device's `key` and `mode`) and a
+   `rhythm`: one stroke letter per step. D down strum, U up strum, X muted chuck / stab, M palm mute, R rasgueado,
+   > / < rolled chord, B bass, F alternate bass, O bass octave, T upper part, P pinch, 1-9 one chord note, - hold, . rest;
+   a small letter is a soft (ghost) stroke. The easy way: set `style` (e.g. "g-folk", "g-travis", "g-rasg", "p-alberti",
+   "p-oompah"; `list_device_types` -> reference.styles) and then change single strokes. `sustain` = let ring.
+   How it differs from melody-pattern: melody-pattern makes ONE melodic line that follows chords; chord-pattern plays the
+   chords themselves (several notes at once, or broken chords). Use it under a melody or a mono bass.
 
 Each device also has: `channel` (MIDI channel 1-16), `bypass` (off), `running` (play on its own), `muted`, and a set of
 sound-shaping settings (gate = note length, velocities, shuffle ...). `update_device` changes them.
@@ -51,6 +61,10 @@ Drum example:
 Mono bass example:
 `{"length":8,"steps":[{"note":"C1","velocity":110},{"note":"C1","velocity":80},{"note":"G1","velocity":100,"tie":true},{"note":"G1","velocity":100},
 {"note":"A#1","velocity":100},{"velocity":0},{"note":"G1","velocity":90},{"note":"F1","velocity":90}]}`
+
+Chord example (a folk guitar in G, four bars): device settings `{"instrument":"Guitar","key":"G","mode":"Major"}`, then
+`{"style":"g-folk","bars":4,"chords":[0,4,5,{"degree":3,"type":"Add9"}]}`. Piano ballad: `{"style":"p-ballad"}` with
+`{"instrument":"Piano"}`. The action `new_pattern` picks a style and a progression by itself; `vary` changes a few strokes.
 
 Melody example: set the device to `{"key":"A","mode":"Minor","octave":2}`, then a pattern
 `{"bars":4,"resolution":"1/16","ring":16,"hits":7,"chords":[0,5,3,4],"contour":[0.3,0.35,0.5,...]}` or use the action `new_melody`.
@@ -97,6 +111,8 @@ Recipes (check with `get_timeline` afterwards):
 - A device can hold 64-step drum patterns at 13 resolutions from 1/2 to 1/128 (incl. triplets such as "1/16T").
 - Musical hints: keep kick and bass from fighting (different steps), leave rests, vary velocity (hats 1-2, accents 3),
   use ties for long bass notes, use a different pattern slot per section and arrange them on the timeline.
+- Chords and melody together: give the chord-pattern and the melody-pattern the same key, mode and `chords`, so the
+  melody's notes fit the chords that play under it.
 )GUIDE"));
 }
 } // namespace sp::control

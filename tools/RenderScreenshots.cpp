@@ -8,6 +8,7 @@
 #include "MelodySequencer.h"
 #include "UI/MelodySequencerUI.h"
 #include "MonoSequencer.h"
+#include "ChordSequencer.h"
 #include <iostream>
 
 using namespace sp;
@@ -259,6 +260,30 @@ int main (int argc, char** argv)
         ed->setVisible (true);
         ed->refreshNow();
         save (snapshot (*ed, { 0, 112, 1240, 34 + 470 + 20 }, scale), out.getChildFile ("mono.png"));
+    }
+
+    // 5c. Chord Pattern Sequencer: a folk guitar strum over four chords
+    {
+        SuperPatternProcessor p;
+        p.setOutputDevice ({});
+        p.setClockInput ({});
+        auto& c = *static_cast<ChordSequencer*> (p.addDevice (ChordSequencer::typeID));
+        c.name = "Campfire";
+        c.key = 7;                                     // G major
+        c.applyStyle (0, chord::findStyle ("g-folk"));
+        auto d = c.snapshot (0);
+        const int chords[4] = { 0, 4, 5, 3 };
+        for (int i = 0; i < 4; ++i) d.chords[i] = chords[i];
+        d.types[3] = (int) chord::ChordType::Add9;
+        c.restore (0, d);
+        DemoHead head;
+        play (p, head, 2.6);
+
+        std::unique_ptr<SuperPatternEditor> ed (static_cast<SuperPatternEditor*> (p.createEditor()));
+        ed->setSize (1240, 680);
+        ed->setVisible (true);
+        ed->refreshNow();
+        save (snapshot (*ed, { 0, 112, 1240, 34 + 500 + 20 }, scale), out.getChildFile ("chord.png"));
     }
 
     // 6. Drums + melody bass + melody lead, playing (the full window) and close-ups

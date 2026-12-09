@@ -501,16 +501,21 @@ void MelodySequencer::restore (int p, const PatternData& d)
     for (int i = 0; i < kMaxLoop; ++i) dst.contour[(size_t) i] = d.contour[i] < 0.0f ? kRest : juce::jlimit (0.0f, 1.0f, d.contour[i]);
 }
 
-void MelodySequencer::newHarmony (int p, juce::Random& rng)
+void MelodySequencer::makeProgression (int* chords, int bars, juce::Random& rng)
 {
-    auto d = snapshot (p);
     const auto* a = kProgressions[rng.nextInt (kNumProgressions)];
     const auto* b = kProgressions[rng.nextInt (kNumProgressions)];
     for (int i = 0; i < kMaxBars; ++i)
-        d.chords[i] = i < 4 ? a[i] : b[i - 4];
-    if (d.bars == 2)                      // two bars: a short call and answer
-        d.chords[1] = rng.nextBool() ? 4 : 3;
-    d.chords[7] = 4;                      // the eighth bar leads back to the start
+        chords[i] = i < 4 ? a[i] : b[i - 4];
+    if (bars == 2)                        // two bars: a short call and answer
+        chords[1] = rng.nextBool() ? 4 : 3;
+    chords[7] = 4;                        // the eighth bar leads back to the start
+}
+
+void MelodySequencer::newHarmony (int p, juce::Random& rng)
+{
+    auto d = snapshot (p);
+    makeProgression (d.chords, d.bars, rng);
     restore (p, d);
 }
 

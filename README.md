@@ -48,7 +48,7 @@ Classic drum-machine step sequencers are fast and fun, but they are usually tied
 - **Collapse / expand** each device (▼ / ▶, or double-click the header). A collapsed device takes a single line and shows its pattern, length, resolution and a **live mini step view**.
 - **Move** devices up and down, or **remove** them.
 - **Collapse all / Expand all** buttons.
-- Three device types: the **Drum Pattern Sequencer**, the **Melody Pattern Sequencer** and the **Mono Pattern Sequencer**. The rack is built for more (see [Architecture](docs/ARCHITECTURE.md)).
+- Four device types: the **Drum Pattern Sequencer**, the **Melody Pattern Sequencer**, the **Mono Pattern Sequencer** and the **Chord Pattern Sequencer**. The rack is built for more (see [Architecture](docs/ARCHITECTURE.md)).
 
 ### Per device
 | Control | What it does |
@@ -112,6 +112,17 @@ A classic **monophonic step sequencer** for bass lines, acid lines and modulatio
 - **Play order**: forward, backward, ping-pong or random (a fixed random order, so the timeline and exports repeat it).
 - **Scale lock**: pick a key and scale and drawn notes snap to it; Random and Alter stay in it.
 - **Transpose** the output (also per clip on the timeline), **Random**, **Alter**, reverse, double, shift, and **Save .mid / Drag MIDI** (notes and curve).
+
+### Chord Pattern Sequencer
+![Chord Pattern Sequencer: a folk guitar strum over four chords](docs/images/chord.png)
+
+**Chords played like a guitarist or a pianist.** Pick **Guitar** or **Piano**, a technique and a style, and the chords of your key play in that style.
+
+- **Guitar**: strumming (down, up, down-up, folk, pop 16ths, ballad), arpeggios (Travis picking, p-i-m-a fingerpicking, pinch ...), percussive (palm muting, chucking, rasgueado, funk scratch) and pulgar (thumb bass).
+- **Piano**: block chords (solid, rolled, pulse, pumping), arpeggios (ascending, descending, cross-hand sweep, Alberti bass) and bass + chord (oom-pah / stride, ballad split, syncopated comping).
+- **Rhythm row**: paint your own strokes (strums, chucks, palm mutes, rasgueado, rolls, bass notes, single chord notes, holds, ghost strokes).
+- **One chord per bar** from the key and mode, with triads, 7ths, 6ths, add9, sus and power chords. **Auto**, **New chords** and **Vary** write them for you.
+- **Strum** speed, **Let ring**, **Swing** and **Human** feel; **What plays** shows the notes; **Save .mid / Drag MIDI**.
 
 ### Timeline (song mode)
 ![Timeline](docs/images/timeline-panel.png)

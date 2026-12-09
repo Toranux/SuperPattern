@@ -5,6 +5,7 @@
 #include "DrumSequencer.h"
 #include "MelodySequencer.h"
 #include "MonoSequencer.h"
+#include "ChordSequencer.h"
 #include "Control/ControlApi.h"
 #include "Control/ControlServer.h"
 #include <iostream>
@@ -244,6 +245,55 @@ void testMono()
     call (api, "pattern_action", R"({"device":"Bass","pattern":"A1","action":"transpose","arguments":{"semitones":12}})");
     CHECK (mono->snapshot (0).note[0] == 48);
     CHECK (errorOf (api, "pattern_action", R"({"device":"Bass","pattern":"A1","action":"transpose"})").contains ("semitones"));
+}
+
+void testChord()
+{
+    SuperPatternProcessor proc;
+    Api api (proc);
+    call (api, "add_device", R"({"type":"chord-pattern","name":"Keys","settings":{"instrument":"Piano","key":"A","mode":"Minor","strum":20}})");
+    auto* c = dynamic_cast<ChordSequencer*> (proc.getDevices()[0]);
+    CHECK (c != nullptr);
+    if (c == nullptr) return;
+    CHECK (c->instrument.load() == 1 && c->key.load() == 9 && c->mode.load() == 5 && std::abs (c->strum.load() - 20.0f) < 1.0e-4f);
+
+    // The styles are listed for the AI, with their rhythm.
+    bool listed = false;
+    const auto types = call (api, "list_device_types");
+    for (auto& t : *types.getArray())
+        if (t["type"].toString() == "chord-pattern")
+            listed = t["reference"]["styles"].size() == chord::kNumStyles && t["reference"]["strokes"].toString().contains ("rasgueado");
+    CHECK (listed);
+
+    // A style first, then the other values of the same call change it.
+    auto p = call (api, "set_pattern", R"({"device":"Keys","pattern":"A1","data":{"rhythm":"B.T.F.Tx","style":"p-oompah",
+        "bars":2,"chords":[0,{"degree":3,"type":"7th"}]}})");
+    CHECK (p["style"].toString() == "p-oompah");
+    CHECK (p["rhythm"].toString() == "B.T.F.Tx" && p["length"].operator int() == 8);
+    CHECK (p["styleName"].toString().isEmpty());                         // edited after the style
+    CHECK (p["chords"][0]["name"].toString() == "Am" && p["chords"][1]["name"].toString() == "Dm7");
+    CHECK (p["chords"][1]["roman"].toString() == "iv" && p["chords"][1]["notes"].size() == 5);
+    CHECK (c->snapshot (0).types[1] == (int) chord::ChordType::Seventh);
+
+    // By name works too; reading back and writing it again changes nothing.
+    call (api, "set_pattern", R"({"device":"Keys","pattern":"A2","data":{"style":"Alberti bass"}})");
+    CHECK (c->styleName (1) == "Alberti bass");
+    auto back = json (R"({"device":"Keys","pattern":"A2"})");
+    back.getDynamicObject()->setProperty ("data", call (api, "get_pattern", R"({"device":"Keys","pattern":"A2"})"));
+    call (api, "set_pattern", juce::JSON::toString (back, true));
+    CHECK (c->styleName (1) == "Alberti bass");
+
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Keys","pattern":"A1","data":{"rhythm":"DQ"}})").contains ("not a stroke"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Keys","pattern":"A1","data":{"style":"g-banjo"}})").contains ("Use one of"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Keys","pattern":"A1","data":{"chords":[9]}})").contains ("0-6"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Keys","pattern":"A1","data":{"chords":[{"type":"Jazz"}]}})").contains ("Use one of"));
+
+    call (api, "pattern_action", R"({"device":"Keys","pattern":"A1","action":"clear"})");
+    CHECK (! c->isPatternUsed (0));
+    call (api, "pattern_action", R"({"device":"Keys","pattern":"A1","action":"new_pattern"})");
+    CHECK (c->isPatternUsed (0) && chord::kStyles[c->snapshot (0).style].instrument == 1);
+    call (api, "pattern_action", R"({"device":"Keys","pattern":"A2","action":"shift","arguments":{"direction":-1}})");
+    CHECK (c->snapshot (1).rhythm[0] == '4');
 }
 
 void testTransportAndSettings()
@@ -487,6 +537,7 @@ int main()
     testDrumPatterns();
     testMelody();
     testMono();
+    testChord();
     testTransportAndSettings();
     testTimelineAndExport();
     testProjectAndBatch();

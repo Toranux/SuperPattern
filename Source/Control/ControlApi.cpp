@@ -155,11 +155,15 @@ juce::var Api::describeType (const sp::DeviceType& t) const
     for (auto& p : d->getParams())
         params.add (Obj().add ("id", p.id).add ("name", p.name).add ("min", p.lo).add ("max", p.hi)
                          .add ("step", p.step).add ("toggle", p.toggle).add ("values", arrayOf (p.valueNames)));
-    return Obj().add ("type", t.id).add ("name", t.displayName).add ("patterns", d->numPatterns())
-                .add ("settings", d->settingsFields().schema())
-                .add ("pattern", d->describePattern())
-                .add ("actions", actions)
-                .add ("clipParameters", params);
+    auto info = Obj().add ("type", t.id).add ("name", t.displayName).add ("patterns", d->numPatterns())
+                     .add ("settings", d->settingsFields().schema())
+                     .add ("pattern", d->describePattern())
+                     .add ("actions", actions)
+                     .add ("clipParameters", params);
+    const auto extra = d->describeExtra();
+    if (! extra.isVoid())
+        info.add ("reference", extra);
+    return info;
 }
 
 //==============================================================================
@@ -473,7 +477,7 @@ void Api::registerRackTools()
          });
 
     add ("add_device", "Add a device at the bottom of the rack. Returns it; use its name or number in the other tools.",
-         Obj().add ("type", prop ("string", "Device type, e.g. drum-pattern, melody-pattern, mono-pattern (see list_device_types)"))
+         Obj().add ("type", prop ("string", "Device type, e.g. drum-pattern, melody-pattern, mono-pattern, chord-pattern (see list_device_types)"))
               .add ("name", prop ("string", "Name for the rack (default: the type name and a number)"))
               .add ("settings", prop ("object", "Settings to apply right away (see get_device)")),
          { "type" }, false, [this] (const juce::var& a)

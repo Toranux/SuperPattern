@@ -30,6 +30,12 @@ namespace col
     const juce::Colour monoLo   { 0xff39462a };
     const juce::Colour curve    { 0xff38bdf8 };
     const juce::Colour monoTie  { 0xfffbbf24 };
+    // Chord Pattern Sequencer: 1960s console. Copper lamps, ivory text, brass trim on wood.
+    const juce::Colour chord    { 0xffe8894a };
+    const juce::Colour chordLo  { 0xff4a2e1f };
+    const juce::Colour ivory    { 0xfff1e4c8 };
+    const juce::Colour brass    { 0xffc9a25a };
+    const juce::Colour ebony    { 0xff17110d };
 }
 
 class LookAndFeel : public juce::LookAndFeel_V4
@@ -61,13 +67,15 @@ namespace inset
 {
     constexpr int titleHeight = 14;
     constexpr int pad = 6;
-    /** Dark (recessed), or a faceplate: brushed metal in three shades, or wood. */
-    enum class Surface { dark, graphite, steel, aluminium, wood };
+    /** Dark (recessed), or a faceplate: brushed metal in three shades, wood or black wood. */
+    enum class Surface { dark, graphite, steel, aluminium, wood, ebony };
     struct Box { juce::Rectangle<int> bounds; juce::String title; Surface surface = Surface::dark; };
 
     /** The area for the controls inside a box. */
     juce::Rectangle<int> content (juce::Rectangle<int> box);
     void paint (juce::Graphics&, const std::vector<Box>&, juce::Colour accent);
+    /** Fills an area with the texture of a faceplate (no frame, no title). */
+    void fillSurface (juce::Graphics&, juce::Rectangle<float>, Surface, float cornerSize);
 }
 
 void styleLabel (juce::Label&, const juce::String& text);
