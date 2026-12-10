@@ -9,6 +9,8 @@
 #include "UI/MelodySequencerUI.h"
 #include "MonoSequencer.h"
 #include "ChordSequencer.h"
+#include "KarvanDrum.h"
+#include "KarvanMelody.h"
 #include <iostream>
 
 using namespace sp;
@@ -284,6 +286,52 @@ int main (int argc, char** argv)
         ed->setVisible (true);
         ed->refreshNow();
         save (snapshot (*ed, { 0, 112, 1240, 34 + 500 + 20 }, scale), out.getChildFile ("chord.png"));
+    }
+
+    // 5d. Karvan Drum: a Persian 6/8 with tombak, dayereh and snaps, two cycles
+    {
+        SuperPatternProcessor p;
+        p.setOutputDevice ({});
+        p.setClockInput ({});
+        auto& k = *static_cast<KarvanDrum*> (p.addDevice (KarvanDrum::typeID));
+        k.name = "Karvan Drum";
+        auto d = k.snapshot (0);
+        d.cycles = 4;
+        d.complexity = 0.6f;
+        d.seed = 3;
+        k.restore (0, d);
+        k.applyStyle (0, karvan::findStyle ("fa-shesh-hasht"));
+        DemoHead head;
+        play (p, head, 2.6);
+
+        std::unique_ptr<SuperPatternEditor> ed (static_cast<SuperPatternEditor*> (p.createEditor()));
+        ed->setSize (1240, 780);
+        ed->setVisible (true);
+        ed->refreshNow();
+        save (snapshot (*ed, { 0, 112, 1240, 34 + 600 + 20 }, scale), out.getChildFile ("karvan.png"));
+    }
+
+    // 5e. Karvan Melody: Shur on the tar with kamancheh and santur, over a Persian 6/8
+    {
+        SuperPatternProcessor p;
+        p.setOutputDevice ({});
+        p.setClockInput ({});
+        auto& k = *static_cast<KarvanMelody*> (p.addDevice (KarvanMelody::typeID));
+        k.name = "Karvan Melody";
+        auto d = k.snapshot (0);
+        d.cycles = 4;
+        d.complexity = 0.55f;
+        d.seed = 5;
+        k.restore (0, d);
+        k.applyStyle (0, karvan::findStyle ("fa-chaharmezrab"));
+        DemoHead head;
+        play (p, head, 2.6);
+
+        std::unique_ptr<SuperPatternEditor> ed (static_cast<SuperPatternEditor*> (p.createEditor()));
+        ed->setSize (1240, 820);
+        ed->setVisible (true);
+        ed->refreshNow();
+        save (snapshot (*ed, { 0, 112, 1240, 34 + 640 + 20 }, scale), out.getChildFile ("karvan-melody.png"));
     }
 
     // 6. Drums + melody bass + melody lead, playing (the full window) and close-ups

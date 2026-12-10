@@ -36,6 +36,16 @@ namespace col
     const juce::Colour ivory    { 0xfff1e4c8 };
     const juce::Colour brass    { 0xffc9a25a };
     const juce::Colour ebony    { 0xff17110d };
+    // Karvan family: calm Persian night tones under a faint naghsh-o-negar ornament.
+    // Each device of the family has its own accent: Drum turquoise, Melody lapis (siblings).
+    const juce::Colour karvanBg     { 0xff151a22 };   // deep ink
+    const juce::Colour karvanPanel  { 0xff1b222d };   // the boxes
+    const juce::Colour karvanTile   { 0xff232c39 };   // a key when off
+    const juce::Colour karvanInk    { 0xff0f131a };   // text on lit keys, wells
+    const juce::Colour karvanGold   { 0xffa8926a };   // old gold, for lines and ornament
+    const juce::Colour karvanIvory  { 0xffd8cfbb };   // text
+    const juce::Colour karvanDrum   { 0xff5e9e95 };   // muted turquoise (firouzeh)
+    const juce::Colour karvanMelody { 0xff6d88b3 };   // muted lapis
 }
 
 class LookAndFeel : public juce::LookAndFeel_V4

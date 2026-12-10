@@ -6,6 +6,9 @@
 #include "MelodySequencer.h"
 #include "MonoSequencer.h"
 #include "ChordSequencer.h"
+#include "KarvanDrum.h"
+#include "KarvanKit.h"
+#include "KarvanMelody.h"
 #include "Control/ControlApi.h"
 #include "Control/ControlServer.h"
 #include <iostream>
@@ -296,6 +299,146 @@ void testChord()
     CHECK (c->snapshot (1).rhythm[0] == '4');
 }
 
+void testKarvan()
+{
+    SuperPatternProcessor proc;
+    Api api (proc);
+    call (api, "add_device", R"({"type":"karvan-drum","name":"Zarb","settings":{"ornaments":0.5,"roll":12,"levels":{"metal":0.3}}})");
+    auto* k = dynamic_cast<KarvanDrum*> (proc.getDevices()[0]);
+    CHECK (k != nullptr);
+    if (k == nullptr) return;
+    CHECK (std::abs (k->ornaments.load() - 0.5f) < 1.0e-4f && k->roll.load() == 12 && std::abs (k->levels[3].load() - 0.3f) < 1.0e-4f);
+
+    // The whole catalogue is listed for the AI.
+    bool listed = false;
+    const auto types = call (api, "list_device_types");
+    for (auto& t : *types.getArray())
+        if (t["type"].toString() == "karvan-drum")
+            listed = t["reference"]["styles"].size() == karvan::kNumStyles && t["reference"]["instruments"].size() == karvan::kNumInstruments
+                  && t["reference"]["regions"].size() == karvan::kNumRegions && t["reference"]["strokes"].toString().contains ("riz");
+    CHECK (listed);
+
+    // A style writes every part; the generator values make it again; strokes come last.
+    auto p = call (api, "set_pattern", R"({"device":"Zarb","pattern":"A1","data":{"style":"Baba Karam","section":"Fill","cycles":2,"complexity":0.8}})");
+    CHECK (p["style"].toString() == "fa-babakaram" && p["section"].toString() == "Fill" && p["cycles"].operator int() == 2);
+    CHECK (p["meter"].toString().contains ("6/8") && p["totalSteps"].operator int() == 48 && p["grouping"].toString() == "6+6+6+6");
+    CHECK (p["instruments"]["drum"].toString() == "tombak" && p["strokes"]["drum"].toString().length() == 48);
+    CHECK (k->isPatternUsed (0));
+
+    p = call (api, "set_pattern", R"({"device":"Zarb","pattern":"A2","data":{"style":"ar-maqsum","instruments":{"frame":"daf","metal":"none"},
+        "play":{"hands":false},"strokes":{"drum":"D.T.k"}}})");
+    CHECK (p["instruments"]["frame"].toString() == "daf" && p["instruments"]["metal"].toString() == "none");
+    CHECK (p["strokes"]["drum"].toString() == "D.T.k...........");
+    CHECK (! k->snapshot (1).on[4]);
+
+    // Reading back and writing it again changes nothing.
+    const auto before = k->snapshot (1);
+    auto back = json (R"({"device":"Zarb","pattern":"A2"})");
+    back.getDynamicObject()->setProperty ("data", call (api, "get_pattern", R"({"device":"Zarb","pattern":"A2"})"));
+    call (api, "set_pattern", juce::JSON::toString (back, true));
+    CHECK (std::memcmp (before.strokes, k->snapshot (1).strokes, sizeof (before.strokes)) == 0);
+
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Zarb","pattern":"A1","data":{"style":"polka"}})").contains ("Use one of"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Zarb","pattern":"A1","data":{"instruments":{"drum":"daf"}}})").contains ("not a drum"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Zarb","pattern":"A1","data":{"strokes":{"drum":"DQ"}}})").contains ("not a stroke"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Zarb","pattern":"A1","data":{"strokes":{"cowbell":"D"}}})").contains ("unknown part"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Zarb","pattern":"A1","data":{"cycles":3}})").contains ("1, 2, 4"));
+
+    // The note map, by sound name, with note names.
+    call (api, "update_device", R"({"device":"Zarb","settings":{"noteMap":{"tombak":{"dum":"C1","peleng":40}}}})");
+    CHECK (k->soundNotes (karvan::findInstrument ("tombak"), 0) == std::vector<int> ({ 36 }));
+    CHECK (errorOf (api, "update_device", R"({"device":"Zarb","settings":{"noteMap":{"tombak":{"boom":36}}}})").contains ("Use one of"));
+    call (api, "update_device", R"({"device":"Zarb","settings":{"noteMap":{"reset":true}}})");
+    CHECK (k->soundNotes (karvan::findInstrument ("tombak"), 0) == std::vector<int> ({ 64 }));
+
+    // Alternates, none, and the tombak's own sounds.
+    call (api, "update_device", R"({"device":"Zarb","settings":{"noteMap":{"tombak":{"Tom":["D3","D#3"],"taragh":"E4","rip":null}}}})");
+    const int tombak = karvan::findInstrument ("tombak");
+    CHECK (k->soundNotes (tombak, 0) == std::vector<int> ({ 62, 63 }) && k->soundNotes (tombak, karvan::kExtra) == std::vector<int> ({ 76 }));
+    CHECK (errorOf (api, "update_device", R"({"device":"Zarb","settings":{"noteMap":{"darbuka":{"x":40}}}})").contains ("no such sound"));
+
+    // Import an MPC program: the names say which sound each sample is.
+    const auto xpm = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("karvan_import_test.xpm");
+    xpm.replaceWithText (R"(<?xml version="1.0"?><MPCVObject><Program type="Keygroup"><Instruments>
+        <Instrument number="1"><LowNote>62</LowNote><HighNote>62</HighNote><Layers><Layer number="1"><SampleName>tombak_tom1</SampleName></Layer></Layers></Instrument>
+        <Instrument number="2"><LowNote>63</LowNote><HighNote>63</HighNote><Layers><Layer number="1"><SampleName>tombak_tom2</SampleName></Layer></Layers></Instrument>
+        <Instrument number="3"><LowNote>69</LowNote><HighNote>69</HighNote><Layers><Layer number="1"><SampleName>tombak_riz1</SampleName></Layer></Layers></Instrument>
+        <Instrument number="4"><LowNote>90</LowNote><HighNote>90</HighNote><Layers><Layer number="1"><SampleName>IRN_ZARB 7</SampleName></Layer></Layers></Instrument>
+        </Instruments></Program></MPCVObject>)");
+    call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"import_mpc_program","arguments":{"file":")")
+                                 + xpm.getFullPathName() + R"(","instrument":"tombak"}})");
+    CHECK (k->soundNotes (tombak, 0) == std::vector<int> ({ 62, 63 }) && k->soundNotes (tombak, karvan::kRoll) == std::vector<int> ({ 69 }));
+    xpm.deleteFile();
+
+    // A kit file round trip.
+    const auto kitFile = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("karvan_test.karvankit");
+    call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"save_kit","arguments":{"name":"Test","file":")")
+                                 + kitFile.getFullPathName() + R"("}})");
+    k->resetNotes();
+    call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"load_kit","arguments":{"file":")")
+                                 + kitFile.getFullPathName() + R"("}})");
+    CHECK (k->soundNotes (tombak, karvan::kRoll) == std::vector<int> ({ 69 }) && k->soundNotes (tombak, 0) == std::vector<int> ({ 62, 63 }));
+    kitFile.deleteFile();
+
+    // Actions.
+    const int seed = k->snapshot (0).seed;
+    call (api, "pattern_action", R"({"device":"Zarb","pattern":"A1","action":"generate","arguments":{"section":"Ending"}})");
+    CHECK (k->snapshot (0).seed != seed && k->snapshot (0).section == (int) karvan::Section::Ending);
+    call (api, "pattern_action", R"({"device":"Zarb","pattern":"A1","action":"ensemble","arguments":{"preset":"drum"}})");
+    CHECK (k->snapshot (0).on[0] && ! k->snapshot (0).on[2]);
+    CHECK (errorOf (api, "pattern_action", R"({"device":"Zarb","pattern":"A1","action":"ensemble","arguments":{"preset":"band"}})").contains ("preset"));
+    call (api, "pattern_action", R"({"device":"Zarb","pattern":"A1","action":"clear"})");
+    CHECK (! k->isPatternUsed (0));
+}
+
+void testKarvanMelody()
+{
+    SuperPatternProcessor proc;
+    Api api (proc);
+    call (api, "add_device", R"({"type":"karvan-melody","name":"Tar","settings":{"key":"D","bendRange":12,"octaves":{"bass":-1}}})");
+    auto* k = dynamic_cast<KarvanMelody*> (proc.getDevices()[0]);
+    CHECK (k != nullptr);
+    if (k == nullptr) return;
+    CHECK (k->key.load() == 2 && k->bendRange.load() == 12 && k->octaves[3].load() == -1 && k->splitChannels.load());
+
+    bool listed = false;
+    const auto types = call (api, "list_device_types");
+    for (auto& t : *types.getArray())
+        if (t["type"].toString() == "karvan-melody")
+            listed = t["reference"]["modes"].size() == karvan::mel::kNumModes && t["reference"]["instruments"].size() == karvan::mel::kNumInstruments
+                  && t["reference"]["styles"].size() == karvan::kNumStyles;
+    CHECK (listed);
+
+    // A style and a mode write the melody; the scale reads back with its quarter tones.
+    auto p = call (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"style":"ar-maqsum","mode":"Bayati","section":"Groove","cycles":1}})");
+    CHECK (p["mode"].toString() == "bayati" && p["modeName"].toString() == "Bayati" && p["totalSteps"].operator int() == 16);
+    CHECK (p["scale"][1].toString().endsWith ("-50"));                    // the half-flat second
+    CHECK (p["instruments"]["lead"].toString().isNotEmpty() && k->isPatternUsed (0));
+
+    // Notes as degrees with marks; a reading writes back unchanged.
+    p = call (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"notes":{"lead":"0 - 1t 2~ . 3s 4* -1g 2r"},"instruments":{"bass":"none"}}})");
+    CHECK (p["notes"]["lead"].toString().startsWith ("0 - 1t 2~ . 3s 4* -1g 2r ."));
+    CHECK (p["instruments"]["bass"].toString() == "none");
+    const auto d = k->snapshot (0);
+    CHECK (d.events[0][3] == 'n' && d.ornaments[0][2] == 't' && d.events[0][6] == 'C' && d.degrees[0][7] == -1);
+    auto back = json (R"({"device":"Tar","pattern":"A1"})");
+    back.getDynamicObject()->setProperty ("data", call (api, "get_pattern", R"({"device":"Tar","pattern":"A1"})"));
+    call (api, "set_pattern", juce::JSON::toString (back, true));
+    CHECK (std::memcmp (d.events, k->snapshot (0).events, sizeof (d.events)) == 0);
+
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"mode":"blues"}})").contains ("Use one of"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"notes":{"lead":"0 x"}}})").contains ("not a note"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"notes":{"lead":"0q"}}})").contains ("unknown mark"));
+    CHECK (errorOf (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"instruments":{"bass":"ney"}}})").contains ("can't play"));
+
+    call (api, "pattern_action", R"({"device":"Tar","pattern":"A1","action":"transpose","arguments":{"degrees":2}})");
+    CHECK (k->snapshot (0).degrees[0][0] == 2);
+    call (api, "pattern_action", R"({"device":"Tar","pattern":"A1","action":"generate","arguments":{"section":"Ending"}})");
+    CHECK (k->snapshot (0).section == (int) karvan::Section::Ending);
+    call (api, "pattern_action", R"({"device":"Tar","pattern":"A1","action":"clear"})");
+    CHECK (! k->isPatternUsed (0));
+}
+
 void testTransportAndSettings()
 {
     SuperPatternProcessor proc;
@@ -538,6 +681,8 @@ int main()
     testMelody();
     testMono();
     testChord();
+    testKarvan();
+    testKarvanMelody();
     testTransportAndSettings();
     testTimelineAndExport();
     testProjectAndBatch();

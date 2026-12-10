@@ -13,6 +13,12 @@ Source/
 ├── MelodySequencer.{h,cpp}   The Melody Pattern Sequencer device
 ├── MonoSequencer.{h,cpp}     The Mono Pattern Sequencer device (note, tie, velocity and curve lanes)
 ├── ChordSequencer.{h,cpp}    The Chord Pattern Sequencer device (guitar / piano voicings, styles, stroke rhythm)
+├── KarvanCommon.{h,cpp}      Shared by the Karvan devices: styles and regions, rhythm, sections, KarvanDevice (transport)
+├── KarvanCatalogue.cpp       Karvan catalogue: regions with their rules, styles, Karvan Drum's instruments
+├── KarvanDrum.{h,cpp}        The Karvan Drum device (five percussion parts, generator per tradition, playback)
+├── KarvanKit.{h,cpp}         Karvan Drum kits: MPC program import (.xpm / .xty / .xtd), sample-name matching, .karvankit files
+├── KarvanMelody.{h,cpp}      The Karvan Melody device (modes, four parts, melodic generator, quarter tones as pitch bend)
+├── KarvanMelodyCatalogue.cpp Karvan Melody catalogue: modes, melodic instruments, melodic rules, defaults per tradition
 ├── Timeline.{h,cpp}          Song mode: per-device tracks of pattern clips and clip values
 ├── Control/                  Remote control for AIs and scripts (see AI_CONTROL.md)
 │   ├── Remote.h                  FieldList: one line per setting gives read, write, checks and JSON schema
@@ -29,7 +35,9 @@ Source/
     ├── DrumSequencerUI.{h,cpp}   Drum sequencer panel, step grid, MIDI drag area
     ├── MelodySequencerUI.{h,cpp} Melody sequencer panel
     ├── MonoSequencerUI.{h,cpp}   Mono sequencer panel and its lanes
-    └── ChordSequencerUI.{h,cpp}  Chord sequencer panel (1960s look: VintageLookAndFeel, chord labels, stroke row)
+    ├── ChordSequencerUI.{h,cpp}  Chord sequencer panel (1960s look: VintageLookAndFeel, chord labels, stroke row)
+    └── KarvanDrumUI.{h,cpp} Karvan Drum panel (ensemble grid, sounds panel)
+    ├── KarvanLook.{h,cpp}        Look of the Karvan family: KarvanLookAndFeel (per-device accent), boxes, naghsh-o-negar backdrop
 tests/EngineTests.cpp         Headless engine tests (CTest)
 tests/ControlTests.cpp        Tests of the control API and its HTTP server (CTest)
 mcp/                          MCP server for AI apps (Node.js); claude/ and chatgpt/ hold the setup for each
