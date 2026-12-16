@@ -49,16 +49,18 @@ Related controls sit together in small boxes, each with its name on top. The box
 | **MIDI OUT** | Port | Where notes go. *None*, *SuperPattern Out (virtual)* (macOS and Linux), or any MIDI output on your computer (IAC Driver bus, loopMIDI port, hardware interface…). |
 | | **To host** | Also send notes to the plugin's own MIDI output, for hosts that can route it (Ableton Live, Bitwig, Reaper…). **Keep it off in MPC Beats**, where it reaches only the selected track. |
 
+Under the logo, **↶ Undo** and **Redo ↷** step through your edits (see [Projects](#projects-and-saving)).
+
 ### Row 2
 
 | Box | Control | Description |
 |---|---|---|
 | **PROJECT** | **PROJECT ▾** | New, Open…, Save, Save as…, and the 20 most recent projects. See [Projects](#projects-and-saving). |
-| | Project name | Name of the current `.superpattern` file, or *Untitled project*. Hover to see the full path. |
+| | Project name | Name of the current `.superpattern` file, or *Untitled project*; **•** = unsaved changes. Hover to see the full path. |
 | **RACK** | **+ ADD DEVICE ▾** | Adds a device of the chosen type at the bottom of the rack. |
 | | **Collapse all / Expand all** | Fold or unfold every device. |
 | **OPTIONS** | **Timeline** | Turns on song mode and shows the [timeline](#timeline-song-mode) at the bottom of the window. Off: every device plays its selected pattern, as before. |
-| | **⚙ Settings** | Preview options (and the audio / MIDI device settings in the standalone app). See [Settings](#settings). |
+| | **⚙ Settings** | Preview options, AI assistants (and the audio / MIDI device settings in the standalone app). See [Settings](#settings). |
 | **STATUS** | | What drives playback (`▶ MIDI clock`, `▶ host`, `▶ internal` or `■ stopped`), the current BPM, and how many devices are playing. |
 
 ### How playback is chosen
@@ -814,7 +816,10 @@ There are two ways your work is kept:
    - **PROJECT ▾ → Save / Save as…** writes the rack, patterns, timeline, BPM, SYNC state and preview settings. MIDI port choices are not saved in project files, because they belong to each computer.
    - **Open…** or a **recent project** replaces the rack with the file's contents.
    - **New project** empties the rack, after asking.
+   - The project name in the toolbar shows **•** when something changed since it was opened or saved. **New** and **Open** ask before they drop those changes.
    - The **recent list** keeps the last **20** projects, newest first, and is shared by all SuperPattern windows. A missing file is removed from the list when you click it.
+
+**↶ Undo** and **Redo ↷** (under the logo) step back and forth through your edits: every click that changes the project, every AI change, up to 100 steps. In the standalone app, Cmd+Z and Cmd+Shift+Z (Ctrl on Windows and Linux) do the same; in a DAW, use the buttons (the host keeps its own shortcuts). Opening or starting a project starts a new history. Selecting a pattern, collapsing a device and zooming are not steps.
 
 The standalone app also remembers its last state when you quit and restores it on the next launch. The window size is remembered too, in the standalone app and in plugin hosts.
 
@@ -830,9 +835,25 @@ The standalone app also remembers its last state when you quit and restores it o
 |---|---|
 | Play note when a Select button is clicked | On |
 | Play note when the Note value changes | On |
-| Let AI assistants play and edit this | On (this computer only; see [AI control](AI_CONTROL.md)) |
+| AI assistants (MCP)… | On (this computer only; see below) |
 
-Previews last about 300 ms, go to the device's channel, and work even while stopped. Both preview options are saved with the project. The AI option is an app setting: it is shared by every SuperPattern on this computer, and the menu shows the port it uses.
+Previews last about 300 ms, go to the device's channel, and work even while stopped. Both preview options are saved with the project.
+
+### AI assistants
+
+**AI assistants (MCP)…** opens this panel:
+
+![AI assistants settings](images/ai-settings.png)
+
+| | |
+|---|---|
+| **Let AI assistants play and edit this** | On: AI apps on this computer can use SuperPattern (port 7437, or the next free one). |
+| The command | What to add to Claude Desktop, Claude Code, Codex (ChatGPT) or Cursor as an MCP server. **Copy** puts it on the clipboard. |
+| The URL | For apps that take a URL instead (`http://127.0.0.1:7437/mcp`). |
+
+**Claude Desktop, the easy way:** double-click `SuperPattern.mcpb` (download it beside the app) and press **Install**. It finds SuperPattern in Applications; if it is somewhere else, pick the program in the extension's settings. Nothing leaves this computer.
+
+These are app settings, shared by every SuperPattern on this computer. The setup of each AI app is in [AI control](AI_CONTROL.md#connecting-an-ai-app).
 
 In the **standalone app**, the menu also has **Audio / MIDI device settings…** (the audio device drives SuperPattern's timing).
 

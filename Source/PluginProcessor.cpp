@@ -29,6 +29,7 @@ SuperPatternProcessor::SuperPatternProcessor()
     for (auto& d : juce::MidiInput::getAvailableDevices())
         if (d.name.containsIgnoreCase ("IAC")) { setClockInput (d.name); break; }
 
+    resetHistory();
     startTimer (250);
     sp::control::Server::attach (*this);
 }
@@ -732,7 +733,10 @@ void SuperPatternProcessor::setStateInformation (const void* data, int size)
 {
     auto xml = getXmlFromBinary (data, size);
     if (xml != nullptr && xml->hasTagName ("SuperPattern"))
+    {
         loadStateXml (*xml, false);
+        resetHistory();
+    }
 }
 
 //==============================================================================
@@ -754,6 +758,8 @@ bool SuperPatternProcessor::saveProject (const juce::File& file)
         projectFile = file;
     }
     addRecentProject (file);
+    checkpoint();
+    history.markSaved();
     return true;
 }
 
@@ -770,6 +776,7 @@ bool SuperPatternProcessor::loadProject (const juce::File& file)
         projectFile = file;
     }
     addRecentProject (file);
+    resetHistory();
     return true;
 }
 
@@ -787,8 +794,64 @@ void SuperPatternProcessor::newProject()
     cuePosition = 0.0;
     for (auto* d : getDevices())
         removeDevice (d);
-    const juce::ScopedLock sl (projectLock);
-    projectFile = juce::File();
+    {
+        const juce::ScopedLock sl (projectLock);
+        projectFile = juce::File();
+    }
+    resetHistory();
+}
+
+//==============================================================================
+// Undo / redo
+juce::int64 SuperPatternProcessor::contentKey (const juce::XmlElement& projectXml)
+{
+    juce::XmlElement content (projectXml);
+    for (auto* view : { "timelineHeight", "timelineZoom" })
+        content.removeAttribute (view);
+    for (auto* d : content.getChildWithTagNameIterator ("Device"))
+        for (auto* view : { "selected", "collapsed" })   // the timeline changes "selected" while playing
+            d->removeAttribute (view);
+    return content.toString (juce::XmlElement::TextFormat().withoutHeader().singleLine()).hashCode64();
+}
+
+void SuperPatternProcessor::resetHistory()
+{
+    const auto xml = createStateXml (true);
+    history.reset (xml->toString (juce::XmlElement::TextFormat().withoutHeader()), contentKey (*xml));
+}
+
+bool SuperPatternProcessor::checkpoint()
+{
+    const auto xml = createStateXml (true);
+    return history.record (xml->toString (juce::XmlElement::TextFormat().withoutHeader()), contentKey (*xml));
+}
+
+bool SuperPatternProcessor::undo()
+{
+    checkpoint();                       // an edit not recorded yet is the step to undo
+    const auto text = history.undo();
+    if (! text.has_value())
+        return false;
+    if (auto xml = juce::XmlDocument::parse (*text))
+        loadStateXml (*xml, true);      // keeps playing: the devices are replaced like an added one
+    return true;
+}
+
+bool SuperPatternProcessor::redo()
+{
+    checkpoint();                       // an edit after the undo drops the redo steps
+    const auto text = history.redo();
+    if (! text.has_value())
+        return false;
+    if (auto xml = juce::XmlDocument::parse (*text))
+        loadStateXml (*xml, true);
+    return true;
+}
+
+bool SuperPatternProcessor::hasUnsavedChanges()
+{
+    checkpoint();
+    return history.isModified();
 }
 
 bool SuperPatternProcessor::getAppFlag (const juce::String& key, bool fallback)
@@ -799,6 +862,21 @@ bool SuperPatternProcessor::getAppFlag (const juce::String& key, bool fallback)
 }
 
 void SuperPatternProcessor::setAppFlag (const juce::String& key, bool value)
+{
+    juce::SharedResourcePointer<AppSettings> settings;
+    const juce::ScopedLock sl (settings->lock);
+    settings->get().setValue (key, value);
+    settings->get().saveIfNeeded();
+}
+
+juce::String SuperPatternProcessor::getAppText (const juce::String& key)
+{
+    juce::SharedResourcePointer<AppSettings> settings;
+    const juce::ScopedLock sl (settings->lock);
+    return settings->get().getValue (key);
+}
+
+void SuperPatternProcessor::setAppText (const juce::String& key, const juce::String& value)
 {
     juce::SharedResourcePointer<AppSettings> settings;
     const juce::ScopedLock sl (settings->lock);

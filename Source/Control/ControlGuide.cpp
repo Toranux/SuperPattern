@@ -166,7 +166,13 @@ Recipes (check with `get_timeline` afterwards):
   you will hear nothing; `get_status` shows the routing.
 - With `sync` on, SuperPattern follows an external MIDI clock or the host; then the host decides when it plays. Use `update_settings` {"sync":false}
   to play on its own tempo.
-- `new_project` and `remove_device` delete work. `export_project_xml` is a complete backup (and `save_project` writes a file).
+- `undo` / `redo` step back and forth, one step each, in the same history as Undo in the window: every tool call that
+  changes something is one step, a whole `batch` is one step, and the user's own edits in the window are steps too.
+  `get_status` shows `canUndo`, `canRedo` and `unsavedChanges`.
+- `new_project` and `open_project` replace the project and cannot be undone. They are refused while there are unsaved
+  changes: `save_project` first, or pass `"discard_changes": true` only when the user agreed to lose them.
+  `remove_device` can be undone. `export_project_xml` is a complete backup (and `save_project` writes a file).
+- `screenshot` shows you the window as the user sees it (a PNG; `crop` {x,y,w,h} and `max_width` to zoom in).
 - A device can hold 64-step drum patterns at 13 resolutions from 1/2 to 1/128 (incl. triplets such as "1/16T").
 - Musical hints: keep kick and bass from fighting (different steps), leave rests, vary velocity (hats 1-2, accents 3),
   use ties for long bass notes, use a different pattern slot per section and arrange them on the timeline.

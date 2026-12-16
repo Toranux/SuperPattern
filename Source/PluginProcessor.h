@@ -3,6 +3,7 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include "Device.h"
 #include "SongExport.h"
+#include "UndoHistory.h"
 
 class SuperPatternProcessor : public juce::AudioProcessor,
                               public juce::MidiInputCallback,
@@ -49,8 +50,24 @@ public:
     /** App-wide on/off settings (shared by every instance, kept next to the recent projects). */
     static bool getAppFlag (const juce::String& key, bool fallback);
     static void setAppFlag (const juce::String& key, bool value);
+    static juce::String getAppText (const juce::String& key);
+    static void setAppText (const juce::String& key, const juce::String& value);
     juce::File getProjectFile() const;
     juce::StringArray getRecentProjects() const;          // newest first, max 20
+
+    //==========================================================================
+    // Undo / redo of the project and its unsaved changes (message thread). The window records
+    // after each click or key, the control API after each tool that changes something.
+    /** Records the project now; returns true when it changed (a new undo step). */
+    bool checkpoint();
+    bool undo();                                          // false: nothing to undo
+    bool redo();
+    bool canUndo() const { return history.canUndo(); }
+    bool canRedo() const { return history.canRedo(); }
+    /** Changed since it was last opened, saved or started new. */
+    bool hasUnsavedChanges();
+    /** The same, as of the last checkpoint (cheap, for the window's title). */
+    bool isModified() const { return history.isModified(); }
     void forgetRecentProject (const juce::File&);
     // Mac App Store sandbox: re-opens access to the recent projects from their saved bookmarks.
     // Call before listing or opening them. Does nothing outside the sandbox.
@@ -132,6 +149,10 @@ private:
     std::unique_ptr<juce::XmlElement> createStateXml (bool forProjectFile) const;
     void loadStateXml (const juce::XmlElement&, bool fromProjectFile);
     void addRecentProject (const juce::File&);
+    void resetHistory();
+    /** The project's content without view state: what an undo step and unsaved changes compare. */
+    static juce::int64 contentKey (const juce::XmlElement& projectXml);
+    sp::UndoHistory history;
 
     mutable juce::CriticalSection projectLock;
     juce::File projectFile;

@@ -235,7 +235,15 @@ The step-by-step guide, with plugin vs standalone and troubleshooting, is in **[
 
 ## Play it with an AI
 
-Claude, ChatGPT and other AI assistants can build and play patterns for you. SuperPattern runs a small control server on your own computer, and the [`mcp/`](mcp/README.md) folder connects it to AI apps through MCP. Ask *"make a dark minor techno loop at 128 bpm and play it"* and the AI adds the devices, writes every step, sets the tempo and presses play. It can reach every control the window has. Setup for [Claude](mcp/claude/README.md) and [ChatGPT](mcp/chatgpt/README.md); details in [AI control](docs/AI_CONTROL.md). You can turn it off in ⚙ Settings.
+Claude, ChatGPT (through Codex), Cursor and other AI assistants can build and play patterns for you. MCP is built into SuperPattern, so there is nothing else to install. Ask *"make a dark minor techno loop at 128 bpm and play it"* and the AI adds the devices, writes every step, sets the tempo and presses play. It can reach every control the window has, undo its steps, and look at the window.
+
+Add SuperPattern to your AI app as an MCP server with this command (it opens SuperPattern when it is not running):
+
+```bash
+claude mcp add superpattern -- /Applications/SuperPattern.app/Contents/MacOS/superpattern-mcp --mcp
+```
+
+Setup for Claude Desktop, Codex (ChatGPT) and Cursor is in [AI control](docs/AI_CONTROL.md#connecting-an-ai-app). **⚙ Settings → AI assistants** shows the command for your computer and turns it off.
 
 ---
 

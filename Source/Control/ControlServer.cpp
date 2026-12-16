@@ -1,5 +1,7 @@
 #include "ControlServer.h"
 #include "ControlApi.h"
+#include "LocalHttp.h"
+#include "Mcp.h"
 #include "../PluginProcessor.h"
 #include <juce_events/juce_events.h>
 #include <mutex>
@@ -26,7 +28,15 @@ struct Instance
 struct Reply
 {
     int status = 200;
-    juce::String body;
+    juce::String body;      // empty: no body (202)
+};
+
+/** What running a tool (or listing them) gave: the result, or a status and what to fix. */
+struct Outcome
+{
+    int status = 200;
+    juce::var result;
+    juce::String error;
 };
 
 /** The processors of this process. Shared with queued jobs, so a job that runs late is still safe. */
@@ -47,15 +57,30 @@ Reply errorReply (int status, const juce::String& message)
     return jsonReply (status, Obj().add ("ok", false).add ("error", message));
 }
 
+Reply callReply (const Outcome& o)
+{
+    if (o.status == 200)
+        return jsonReply (200, Obj().add ("ok", true).add ("result", o.result));
+    return errorReply (o.status, o.error);
+}
+
+mcp::Outcome toMcp (const Outcome& o)
+{
+    return { o.result, o.status == 200 ? juce::String() : o.error };
+}
+
 juce::String statusText (int code)
 {
     switch (code)
     {
         case 200: return "OK";
+        case 202: return "Accepted";
         case 400: return "Bad Request";
         case 403: return "Forbidden";
         case 404: return "Not Found";
+        case 405: return "Method Not Allowed";
         case 413: return "Payload Too Large";
+        case 503: return "Service Unavailable";
         case 504: return "Gateway Timeout";
         default:  return "Error";
     }
@@ -95,12 +120,7 @@ public:
     {
         if (isThreadRunning())
             return true;
-        int first = Server::firstPort;
-        const auto fromEnv = juce::SystemStats::getEnvironmentVariable ("SUPERPATTERN_PORT", {});
-        if (fromEnv.containsOnly ("0123456789") && fromEnv.isNotEmpty())
-            first = fromEnv.getIntValue();
-
-        for (int p = first; p < first + 10; ++p)
+        for (int p : net::candidatePorts())
         {
             if (listener.createListener (p, "127.0.0.1"))
             {
@@ -219,7 +239,7 @@ private:
             if (name == "content-length") length = value.getIntValue();
             else if (name == "host") r.host = value;
             else if (name == "origin") r.origin = value;
-            else if (name == "x-superpattern-instance") r.instanceHeader = value;
+            else if (name == juce::String (net::instanceHeader).toLowerCase()) r.instanceHeader = value;
         }
 
         if (length < 0 || length > maxRequestBytes) { error = errorReply (413, "Request too large"); return false; }
@@ -242,8 +262,10 @@ private:
 
         const auto body = reply.body.toUTF8();
         juce::String head;
-        head << "HTTP/1.1 " << reply.status << " " << statusText (reply.status) << "\r\n"
-             << "Content-Type: application/json; charset=utf-8\r\n"
+        head << "HTTP/1.1 " << reply.status << " " << statusText (reply.status) << "\r\n";
+        if (reply.body.isNotEmpty())
+            head << "Content-Type: application/json; charset=utf-8\r\n";
+        head
              << "Content-Length: " << (int) body.sizeInBytes() - 1 << "\r\n"
              << "Cache-Control: no-store\r\n"
              << "Connection: close\r\n\r\n";
@@ -262,32 +284,61 @@ private:
         if (r.method == "GET" && r.path == "/health")
             return jsonReply (200, health());
 
+        return serve (r);
+    }
+
+    /** The routes behind the safety checks. */
+    Reply serve (const Request& r)
+    {
+        const auto& path = r.path;
         int instanceId = r.instanceHeader.getIntValue();
         for (auto& part : juce::StringArray::fromTokens (r.query, "&", {}))
             if (part.startsWith ("instance="))
                 instanceId = part.fromFirstOccurrenceOf ("=", false, false).getIntValue();
 
-        if (r.method == "GET" && (r.path == "/tools" || r.path == "/openapi.json"))
+        if (r.method == "GET" && (path == "/tools" || path == "/openapi.json"))
         {
-            auto result = onMessageThread ([] (Api& api) { return api.catalog(); }, instanceId);
-            if (result.status != 200) return result;
-            if (r.path == "/tools")
-                return result;
-            const auto parsed = juce::JSON::parse (result.body);
-            return jsonReply (200, openApi (parsed.getProperty ("result", {}), port.load()));
+            const auto tools = listTools (instanceId);
+            if (tools.status != 200)
+                return callReply (tools);
+            return jsonReply (200, path == "/tools" ? tools.result : openApi (tools.result, port.load()));
         }
 
-        if (r.method == "POST" && r.path.startsWith ("/call/"))
+        if (r.method == "POST" && path.startsWith ("/call/"))
         {
-            const auto tool = juce::URL::removeEscapeChars (r.path.fromFirstOccurrenceOf ("/call/", false, false));
+            const auto tool = juce::URL::removeEscapeChars (path.fromFirstOccurrenceOf ("/call/", false, false));
             juce::var args;
             const auto text = r.body.toString().trim();
             if (text.isNotEmpty() && juce::JSON::parse (text, args).failed())
                 return errorReply (400, "The request body is not valid JSON");
-            return onMessageThread ([tool, args] (Api& api) { return api.call (tool, args); }, instanceId);
+            return callReply (callTool (tool, args, instanceId));
         }
 
-        return errorReply (404, "Not found. Routes: GET /health, GET /tools, GET /openapi.json, POST /call/<tool>");
+        if (path == "/mcp")
+        {
+            if (r.method != "POST")
+                return errorReply (405, "POST JSON-RPC messages to /mcp (there is no event stream)");
+            juce::var message;
+            if (juce::JSON::parse (r.body.toString(), message).failed() || message.isVoid())
+                return jsonReply (400, Obj().add ("jsonrpc", "2.0").add ("id", juce::var())
+                                            .add ("error", Obj().add ("code", -32700).add ("message", "Parse error: the body is not JSON")));
+            const auto answer = mcp::handle (message,
+                [this, instanceId] { return toMcp (listTools (instanceId)); },
+                [this, instanceId] (const juce::String& tool, const juce::var& args) { return toMcp (callTool (tool, args, instanceId)); });
+            return answer.isVoid() ? Reply { 202, {} } : jsonReply (200, answer);
+        }
+
+        return errorReply (404, "Not found. Routes: GET /health, GET /tools, GET /openapi.json, POST /call/<tool>, POST /mcp");
+    }
+
+    Outcome listTools (int instanceId)
+    {
+        return onMessageThread ([] (Api& api) { return api.catalog(); }, instanceId);
+    }
+
+    Outcome callTool (const juce::String& tool, const juce::var& args, int instanceId)
+    {
+        return onMessageThread ([tool, args] (Api& api) { return api.call (tool, args); }, instanceId);
     }
 
     juce::var health() const
@@ -298,19 +349,19 @@ private:
             for (auto& i : state->instances)
                 list.add (Obj().add ("id", i.id).add ("name", i.proc->getVirtualPortName()));
         }
-        return Obj().add ("ok", true).add ("app", "SuperPattern").add ("version", juce::String (SP_VERSION_STRING))
+        return Obj().add ("ok", true).add ("app", net::appName).add ("version", juce::String (SP_VERSION_STRING))
                     .add ("port", port.load()).add ("instances", list);
     }
 
     /** Runs `fn` on the message thread (the UI thread), where the engine may be edited, and waits for it.
         `fn` must own everything it uses: it may run after this call has given up. */
     template <typename Fn>
-    Reply onMessageThread (Fn fn, int instanceId)
+    Outcome onMessageThread (Fn fn, int instanceId)
     {
         struct Job
         {
             juce::WaitableEvent done;
-            Reply reply;
+            Outcome reply;
         };
         auto job = std::make_shared<Job>();
 
@@ -327,43 +378,43 @@ private:
         else
         {
             if (juce::MessageManager::getInstanceWithoutCreating() == nullptr)
-                return errorReply (503, "SuperPattern's window is not running");
+                return { 503, {}, "SuperPattern's window is not running" };
             juce::MessageManager::callAsync (work);
         }
 
         for (int waited = 0; ! job->done.wait (100); waited += 100)
         {
             if (threadShouldExit())
-                return errorReply (503, "SuperPattern is shutting down");
+                return { 503, {}, "SuperPattern is shutting down" };
             if (waited >= callTimeoutMs)
-                return errorReply (504, "SuperPattern did not answer in time. Is a dialog open in its window? Close it and try again");
+                return { 504, {}, "SuperPattern did not answer in time. Is a dialog open in its window? Close it and try again" };
         }
         return job->reply;
     }
 
     template <typename Fn>
-    static Reply execute (State& state, Fn& fn, int instanceId)
+    static Outcome execute (State& state, Fn& fn, int instanceId)
     {
         const std::lock_guard<std::mutex> lock (state.mutex);
         Instance* chosen = nullptr;
         for (auto& i : state.instances)
             if (instanceId <= 0 || i.id == instanceId) { chosen = &i; break; }
         if (chosen == nullptr)
-            return errorReply (404, "No such SuperPattern instance. See GET /health");
+            return { 404, {}, "No such SuperPattern instance. See GET /health" };
 
         try
         {
             if (chosen->api == nullptr)
                 chosen->api = std::make_unique<Api> (*chosen->proc);
-            return jsonReply (200, Obj().add ("ok", true).add ("result", fn (*chosen->api)));
+            return { 200, fn (*chosen->api), {} };
         }
         catch (const ApiError& e)
         {
-            return errorReply (400, e.message);
+            return { 400, {}, e.message };
         }
         catch (const std::exception& e)
         {
-            return errorReply (500, juce::String ("Internal error: ") + e.what());
+            return { 500, {}, juce::String ("Internal error: ") + e.what() };
         }
     }
 
@@ -425,6 +476,20 @@ void Server::setEnabled (bool on)
     else    impl->stop();
    #else
     juce::ignoreUnused (on);
+   #endif
+}
+
+juce::File Server::bridgeFile()
+{
+    // The standalone app has it next to its own program; a plugin points at the installed app.
+    const auto exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
+   #if JUCE_WINDOWS
+    return exe.getSiblingFile ("superpattern-mcp.exe");
+   #elif JUCE_MAC
+    const auto inThisApp = exe.getSiblingFile ("superpattern-mcp");
+    return inThisApp.existsAsFile() ? inThisApp : juce::File ("/Applications/SuperPattern.app/Contents/MacOS/superpattern-mcp");
+   #else
+    return exe.getSiblingFile ("superpattern-mcp");
    #endif
 }
 

@@ -16,6 +16,3 @@ out/
 # Local tooling
 .claude/settings.local.json
 deps/
-
-# Node (mcp/)
-node_modules/

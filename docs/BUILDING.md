@@ -93,6 +93,14 @@ This renders `main.png`, `toolbar.png`, `collapsed.png`, `steps-tie-flam.png` an
    ```
 3. The workflow builds, tests and publishes **SuperPattern-1.0.0-macOS.pkg**, **-macOS.zip**, **-Windows.zip** and **-Linux.tar.gz** to the release. If the tag doesn't match the CMake version, or the macOS signing secrets are missing, the release job fails.
 
+### Claude Desktop extension
+
+`tools/package_claude.sh` builds `dist/SuperPattern.mcpb` (macOS, PROPOSED). Ship it beside the app (website download): double-clicking it installs SuperPattern's AI control in Claude Desktop. It only starts the installed app's `superpattern-mcp --mcp`, so it needs no update when the tools change, only when the bridge's path does.
+
+- Claude Desktop checks the manifest strictly: `server.entry_point` is required (also for `"binary"`), `server` and `mcp_config` take no extra keys, and each `user_config` item needs `type`, `title` and `description`. No `npx @anthropic-ai/mcpb`: plain `zip` makes the file.
+- Listing it in Anthropic's extension directory needs their review: check their current rules first.
+- Windows and Linux need their own default path in `mcp_config.platform_overrides` before `platforms` lists them.
+
 ### macOS installer, signing and notarization
 
 `packaging/macos/make_pkg.sh` turns the build artefacts into `SuperPattern-x.y.z-macOS.pkg` (AU, VST3 and the app, each optional in the installer) and a zip with the same files:

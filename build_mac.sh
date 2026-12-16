@@ -26,6 +26,7 @@ echo
 echo "Installed:"
 ls -d ~/Library/Audio/Plug-Ins/VST3/SuperPattern.vst3 ~/Library/Audio/Plug-Ins/Components/SuperPattern.component 2>/dev/null || true
 echo "Standalone app: build/SuperPattern_artefacts/Release/Standalone/SuperPattern.app"
+echo "AI apps (MCP):  \"$PWD/build/SuperPattern_artefacts/Release/Standalone/SuperPattern.app/Contents/MacOS/superpattern-mcp\" --mcp"
 
 # The .pkg installer puts the plugins in /Library. Hosts then see two SuperPatterns with the
 # same name and may load that (older) one instead of this build.

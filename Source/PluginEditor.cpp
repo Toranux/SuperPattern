@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "Control/ControlServer.h"
+#include "UI/AiSettingsPanel.h"
 #include "KarvanPhrases.h"
 
 using namespace sp::ui;
@@ -43,6 +44,15 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     projectLbl.setColour (juce::Label::textColourId, col::text);
     projectLbl.setMinimumHorizontalScale (0.7f);
     addAndMakeVisible (projectLbl);
+
+    undoBtn.setButtonText (utf8 ("\xe2\x86\xb6  Undo"));
+    undoBtn.setTooltip ("Undo the last change (Cmd/Ctrl+Z)");
+    undoBtn.onClick = [this] { undo(); };
+    addAndMakeVisible (undoBtn);
+    redoBtn.setButtonText (utf8 ("Redo  \xe2\x86\xb7"));
+    redoBtn.setTooltip ("Redo (Cmd/Ctrl+Shift+Z)");
+    redoBtn.onClick = [this] { redo(); };
+    addAndMakeVisible (redoBtn);
 
     // ---- Toolbar row 1 -----------------------------------------------------------
     addBtn.setButtonText (utf8 ("+  ADD DEVICE  \xe2\x96\xbe"));
@@ -164,6 +174,10 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     setSize (wantedWidth, wantedHeight);
     rememberSize = true;
 
+    // Cmd/Ctrl+Z in the standalone window (a plugin leaves the keys to its host).
+    setWantsKeyboardFocus (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone);
+    juce::Desktop::getInstance().addGlobalMouseListener (&editWatcher);
+
     syncRack();
     refreshToolbar();
     startTimerHz (30);
@@ -171,6 +185,7 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
 
 SuperPatternEditor::~SuperPatternEditor()
 {
+    juce::Desktop::getInstance().removeGlobalMouseListener (&editWatcher);
     deviceComps.clear();
     setLookAndFeel (nullptr);
 }
@@ -193,11 +208,15 @@ void SuperPatternEditor::showProjectMenu()
     juce::PopupMenu m;
     m.addItem ("New project", [this]
     {
-        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "New project",
-            "Remove all devices and start an empty project?", "New", "Cancel", this,
+        const bool unsaved = proc.hasUnsavedChanges();
+        juce::AlertWindow::showOkCancelBox (unsaved ? juce::MessageBoxIconType::WarningIcon : juce::MessageBoxIconType::QuestionIcon,
+            "New project",
+            unsaved ? "This project has changes that are not saved. Remove all devices and start an empty project? The changes will be lost."
+                    : "Remove all devices and start an empty project?",
+            "New", "Cancel", this,
             juce::ModalCallbackFunction::create ([this] (int r) { if (r == 1) { proc.newProject(); syncRack(); } }));
     });
-    m.addItem (utf8 ("Open\xe2\x80\xa6"), [this]
+    m.addItem (utf8 ("Open\xe2\x80\xa6"), [this] { confirmDiscard ("Open another project", [this]
     {
         projectChooser = std::make_unique<juce::FileChooser> ("Open SuperPattern project",
             proc.getProjectFile().existsAsFile() ? proc.getProjectFile().getParentDirectory()
@@ -209,7 +228,7 @@ void SuperPatternEditor::showProjectMenu()
                                          if (fc.getResult() != juce::File())
                                              openProject (fc.getResult());
                                      });
-    });
+    }); });
     m.addItem ("Save", [this] { saveProject(); });
     m.addItem (utf8 ("Save as\xe2\x80\xa6"), [this] { saveProjectAs(); });
 
@@ -224,7 +243,7 @@ void SuperPatternEditor::showProjectMenu()
         const bool exists = f.existsAsFile();
         m.addItem (juce::String (i + 1) + ".  " + f.getFileNameWithoutExtension()
                      + utf8 ("   \xe2\x80\x94  ") + f.getParentDirectory().getFileName() + (exists ? "" : "  (missing)"),
-                   true, f == proc.getProjectFile(), [this, f] { openProject (f); });
+                   true, f == proc.getProjectFile(), [this, f] { confirmDiscard ("Open another project", [this, f] { openProject (f); }); });
     }
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (projectBtn));
 }
@@ -293,11 +312,7 @@ void SuperPatternEditor::showSettingsMenu()
                [this] { proc.previewOnNoteChange = ! proc.previewOnNoteChange.load(); });
    #if SP_CONTROL_SERVER
     m.addSeparator();
-    m.addSectionHeader ("AI assistants (MCP)");
-    const int port = sp::control::Server::getPort();
-    m.addItem ("Let AI assistants play and edit this" + (port > 0 ? " (port " + juce::String (port) + ")" : juce::String()),
-               true, sp::control::Server::isEnabled(),
-               [] { sp::control::Server::setEnabled (! sp::control::Server::isEnabled()); });
+    m.addItem (utf8 ("AI assistants (MCP)\xe2\x80\xa6"), true, sp::control::Server::isEnabled(), [this] { showAiSettings(); });
    #endif
     m.addSeparator();
     m.addItem (utf8 ("About and credits\xe2\x80\xa6"), []
@@ -307,6 +322,52 @@ void SuperPatternEditor::showSettingsMenu()
                                                 "By Toranux. Open source (GNU AGPL v3).\n\n" + juce::String (sp::karvan::mel::kLearnedFrom));
     });
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (settingsBtn));
+}
+
+void SuperPatternEditor::showAiSettings()
+{
+    auto panel = std::make_unique<AiSettingsPanel>();
+    panel->setLookAndFeel (&lnf);
+    juce::CallOutBox::launchAsynchronously (std::move (panel), settingsBtn.getScreenBounds(), nullptr);
+}
+
+//==============================================================================
+void SuperPatternEditor::recordSoon (int delayMs)
+{
+    recordAt = juce::Time::getMillisecondCounter() + (juce::uint32) delayMs;
+}
+
+void SuperPatternEditor::undo()
+{
+    if (proc.undo())
+        syncRack();
+}
+
+void SuperPatternEditor::redo()
+{
+    if (proc.redo())
+        syncRack();
+}
+
+bool SuperPatternEditor::keyPressed (const juce::KeyPress& key)
+{
+    const auto cmd = juce::ModifierKeys::commandModifier;
+    if (key == juce::KeyPress ('z', cmd, 0))                                                        { undo(); return true; }
+    if (key == juce::KeyPress ('z', cmd | juce::ModifierKeys::shiftModifier, 0) || key == juce::KeyPress ('y', cmd, 0)) { redo(); return true; }
+    return false;
+}
+
+void SuperPatternEditor::confirmDiscard (const juce::String& action, std::function<void()> then)
+{
+    if (! proc.hasUnsavedChanges())
+    {
+        then();
+        return;
+    }
+    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::WarningIcon, "Unsaved changes",
+        "This project has changes that are not saved. " + action + " anyway? The changes will be lost.",
+        action, "Cancel", this,
+        juce::ModalCallbackFunction::create ([next = std::move (then)] (int r) { if (r == 1) next(); }));
 }
 
 void SuperPatternEditor::addDevice (const juce::String& typeId)
@@ -438,14 +499,28 @@ void SuperPatternEditor::refreshToolbar()
       << running << " / " << (int) deviceComps.size() << " playing";
     statusLbl.setText (s, juce::dontSendNotification);
 
+    undoBtn.setEnabled (proc.canUndo());
+    redoBtn.setEnabled (proc.canRedo());
+
     const auto f = proc.getProjectFile();
-    projectLbl.setText (f == juce::File() ? "Untitled project" : f.getFileNameWithoutExtension(), juce::dontSendNotification);
+    projectLbl.setText ((f == juce::File() ? juce::String ("Untitled project") : f.getFileNameWithoutExtension())
+                          + (proc.isModified() ? utf8 (" \xe2\x80\xa2") : juce::String()),
+                        juce::dontSendNotification);
     projectLbl.setTooltip (f.getFullPathName());
 }
 
 void SuperPatternEditor::timerCallback()
 {
     ++blink;
+    // Record edits: soon after a click, and every 2 s for the rest (typing). Not while dragging.
+    const auto now = juce::Time::getMillisecondCounter();
+    if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()
+        && ((recordAt != 0 && now >= recordAt) || now - lastRecord > 2000))
+    {
+        proc.checkpoint();
+        recordAt = 0;
+        lastRecord = now;
+    }
     if (proc.rackVersion.load() != seenRackVersion)
         syncRack();
     refreshToolbar();
@@ -532,6 +607,9 @@ void SuperPatternEditor::resized()
     settingsBtn.setBounds (options);
 
     statusLbl.setBounds (group::take (row2, c4, "STATUS", groups, false, gap).withTrimmedLeft (2));
+
+    undoBtn.setBounds (16, 78, 72, 24);
+    redoBtn.setBounds (92, 78, 72, 24);
 
     auto rest = getLocalBounds().withTrimmedTop (toolbarHeight);
     if (timelineShown)

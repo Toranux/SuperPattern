@@ -25,13 +25,19 @@ Source/
 ├── Control/                  Remote control for AIs and scripts (see AI_CONTROL.md)
 │   ├── Remote.h                  FieldList: one line per setting gives read, write, checks and JSON schema
 │   ├── ControlApi.{h,cpp}        The tools (rack, transport, routing, projects); ControlSong.cpp: patterns, timeline, export
-│   ├── ControlServer.{h,cpp}     HTTP server on 127.0.0.1; runs every call on the message thread
+│   ├── ControlServer.{h,cpp}     HTTP server on 127.0.0.1 (/call, /tools, /mcp); runs every call on the message thread
+│   ├── Mcp.{h,cpp}               MCP JSON-RPC (initialize, tools/list, tools/call ...), no networking
+│   ├── McpBridge.{h,cpp}         "superpattern-mcp --mcp": stdio <-> POST /mcp, starts the app when needed
+│   ├── BridgeMain.cpp            main() of superpattern-mcp (juce_core only, shipped next to the app)
+│   ├── LocalHttp.{h,cpp}         Ports, names, and a small HTTP client shared by the server and the bridge
 │   ├── ControlGuide.cpp          The guide an AI reads first (get_guide)
 │   └── *Remote.cpp               Each device's settings, pattern format and actions as JSON
+├── UndoHistory.h             Undo / redo and unsaved changes: project snapshots compared without view state
 ├── StandaloneApp.cpp         Standalone app with a native OS window (replaces JUCE's default app)
 ├── PluginEditor.{h,cpp}      Main window: toolbar, project menu, scrollable rack, timeline panel
 └── UI/
     ├── Theme.{h,cpp}             Colours, LookAndFeel, small helpers
+    ├── AiSettingsPanel.{h,cpp}   Settings > AI assistants: control switch, command and URL to copy
     ├── DeviceComponent.{h,cpp}   Generic rack unit: header (collapse, name, CH, RUN, BYPASS, move, remove) + body
     ├── DeviceUIRegistry.cpp      Maps a device to its panel (UI side)
     ├── DrumSequencerUI.{h,cpp}   Drum sequencer panel, step grid, MIDI drag area
@@ -42,7 +48,6 @@ Source/
     ├── KarvanLook.{h,cpp}        Look of the Karvan family: KarvanLookAndFeel (per-device accent), boxes, naghsh-o-negar backdrop
 tests/EngineTests.cpp         Headless engine tests (CTest)
 tests/ControlTests.cpp        Tests of the control API and its HTTP server (CTest)
-mcp/                          MCP server for AI apps (Node.js); claude/ and chatgpt/ hold the setup for each
 tools/RenderScreenshots.cpp   Renders docs/images
 ```
 

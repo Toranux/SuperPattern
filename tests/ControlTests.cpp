@@ -11,6 +11,8 @@
 #include "KarvanMelody.h"
 #include "Control/ControlApi.h"
 #include "Control/ControlServer.h"
+#include "Control/LocalHttp.h"
+#include <cstdlib>
 #include <iostream>
 #include <mutex>
 #include <thread>
@@ -66,12 +68,17 @@ void testCatalog()
         names.add (name);
         CHECK (t["description"].toString().isNotEmpty());
         CHECK (t["inputSchema"]["type"].toString() == "object");
+        CHECK (t["annotations"]["readOnlyHint"].isBool());
     }
-    for (auto* must : { "get_guide", "add_device", "set_pattern", "set_track", "play", "batch", "export_song_midi" })
+    // The names LoopLoopGo uses too, and SuperPattern's own.
+    for (auto* must : { "get_guide", "get_status", "get_project", "batch", "play", "stop", "new_project", "open_project",
+                        "save_project", "list_recent_projects", "get_settings", "update_settings", "undo", "redo", "screenshot",
+                        "add_device", "set_pattern", "set_track", "export_song_midi" })
         CHECK (names.contains (must));
 
     CHECK (call (api, "get_guide").toString().contains ("middle C = C3 = 60"));
     CHECK (errorOf (api, "no_such_tool", "{}").contains ("Unknown tool"));
+    CHECK (errorOf (api, "get_device", "[1, 2]").contains ("must be a JSON object"));    // an array is refused, not a crash
 }
 
 void testDeviceTypesDescribeEverything()
@@ -555,7 +562,7 @@ void testProjectAndBatch()
     CHECK (all["devices"][0]["patterns"]["A1"]["steps"][0]["note"].operator int() == 40);
     const auto xml = call (api, "export_project_xml").toString();
     CHECK (xml.startsWith ("<SuperPattern"));
-    call (api, "new_project");
+    call (api, "new_project", R"({"discard_changes":true})");
     CHECK (call (api, "list_devices").size() == 0);
     call (api, "import_project_xml", juce::JSON::toString (Obj().add ("xml", xml).var(), true));
     CHECK (call (api, "list_devices").size() == 1);
@@ -565,12 +572,61 @@ void testProjectAndBatch()
     const auto file = tempFile ("p.superpattern");
     call (api, "save_project", juce::JSON::toString (Obj().add ("path", file.getFullPathName()).var(), true));
     CHECK (file.existsAsFile());
-    call (api, "new_project");
+    call (api, "new_project");                  // just saved: nothing to lose
     call (api, "open_project", juce::JSON::toString (Obj().add ("path", file.getFullPathName()).var(), true));
     CHECK (call (api, "list_devices").size() == 1);
     tempFile ("").deleteRecursively();
 }
 
+void testUndoAndUnsavedChanges()
+{
+    SuperPatternProcessor proc;
+    Api api (proc);
+    CHECK (! (bool) call (api, "get_status")["unsavedChanges"]);
+    CHECK (errorOf (api, "undo", "{}").contains ("Nothing to undo"));
+
+    // one tool = one step; a whole batch = one step
+    call (api, "add_device", R"({"type":"drum-pattern","name":"Kit"})");
+    call (api, "batch", R"({"calls":[{"tool":"add_device","arguments":{"type":"mono-pattern"}},
+                                     {"tool":"update_settings","arguments":{"bpm":101}}]})");
+    CHECK (proc.getDevices().size() == 2 && (bool) call (api, "get_status")["unsavedChanges"]);
+    call (api, "undo");
+    CHECK (proc.getDevices().size() == 1 && std::abs (proc.internalBpm.load() - 120.0f) < 1.0e-4f);
+    call (api, "undo");
+    CHECK (proc.getDevices().empty() && ! (bool) call (api, "get_status")["unsavedChanges"]);
+    call (api, "redo");
+    CHECK (proc.getDevices().size() == 1 && proc.getDevices()[0]->name == "Kit");
+    CHECK ((bool) call (api, "get_status")["canRedo"]);
+
+    // a project that was restored reads back the same: recording it again is not a new step
+    // (otherwise clicking Undo would drop the redo steps). Every device type.
+    for (auto& t : getDeviceTypes())
+        call (api, "add_device", juce::JSON::toString (Obj().add ("type", t.id).var(), true));
+    call (api, "update_device", R"({"device":"Kit","settings":{"gate":0.25}})");
+    call (api, "undo");
+    CHECK (! proc.checkpoint() && proc.canRedo());
+    call (api, "redo");
+    CHECK (! proc.checkpoint() && ! proc.canRedo());
+    CHECK (std::abs (dynamic_cast<DrumSequencer*> (proc.getDevices()[0])->gate.load() - 0.25f) < 1.0e-6f);
+
+    // the timeline switching patterns while playing is not an edit
+    proc.getDevices()[0]->requestPattern (5);
+    CHECK (! proc.checkpoint());
+
+    // leaving unsaved changes needs discard_changes
+    CHECK (errorOf (api, "new_project", "{}").contains ("discard_changes"));
+    const auto file = tempFile ("undo.superpattern");
+    const auto path = juce::JSON::toString (Obj().add ("path", file.getFullPathName()).var(), true);
+    call (api, "save_project", path);
+    CHECK (! (bool) call (api, "get_status")["unsavedChanges"]);
+    call (api, "remove_device", R"({"device":"Kit"})");
+    CHECK (errorOf (api, "open_project", path).contains ("unsaved changes"));
+    call (api, "open_project", juce::JSON::toString (Obj().add ("path", file.getFullPathName()).add ("discard_changes", true).var(), true));
+    CHECK (proc.getDevices()[0]->name == "Kit" && ! proc.canUndo());     // opening starts a new history
+    call (api, "new_project");
+    CHECK (proc.getDevices().empty());
+    tempFile ("").deleteRecursively();
+}
 
 /** The AI side must follow the plugin. These checks fail when a feature changed and the AI side did not. */
 void testAiSideIsUpToDate()
@@ -593,23 +649,6 @@ void testAiSideIsUpToDate()
                 if (! described) std::cerr << "no description: " << t["type"].toString() << "." << group << "." << key << "\n";
                 CHECK (described);
             });
-
-    // 3. mcp/src/core/catalog.snapshot.json (what the MCP server lists while SuperPattern is closed)
-    //    is the current tool list. Refresh it with:  SP_UPDATE_SNAPSHOT=1 ./build/SuperPatternControlTests
-    const juce::File snapshot (juce::String (SP_SOURCE_DIR) + "/mcp/src/core/catalog.snapshot.json");
-    const auto live = api.catalog();
-    if (juce::SystemStats::getEnvironmentVariable ("SP_UPDATE_SNAPSHOT", {}).isNotEmpty())
-    {
-        snapshot.replaceWithText (juce::JSON::toString (live, false) + "\n");
-        std::cout << "Updated " << snapshot.getFullPathName() << "\n";
-        return;
-    }
-    const auto saved = juce::JSON::parse (snapshot);
-    // Both sides go through the same text form, so numbers like 0.95f compare equal.
-    const bool fresh = juce::JSON::toString (saved, true) == juce::JSON::toString (juce::JSON::parse (juce::JSON::toString (live, false)), true);
-    if (! fresh)
-        std::cerr << "mcp/src/core/catalog.snapshot.json is out of date: the tools changed. Run: SP_UPDATE_SNAPSHOT=1 ./build/SuperPatternControlTests\n";
-    CHECK (fresh);
 }
 
 //==============================================================================
@@ -656,9 +695,15 @@ void testServer()
     });
 
     juce::String health, tools, added, bad, unknown, openapi, foreign, browser;
+    juce::String init, oldInit, mcpTools, mcpCall, mcpError, notification, rpcBatch, getMcp, unknownMethod,
+                 mcpForeign, mcpBrowser, foreignPath, instance;
     std::atomic<bool> done { false };
     std::thread client ([&]
     {
+        auto rpc = [&] (const juce::String& body, const juce::String& path = "/mcp", const juce::String& extra = {})
+        {
+            return post (port, path, body, extra);
+        };
         health  = http (port, "GET /health HTTP/1.1\r\nHost: localhost:" + juce::String (port) + "\r\n\r\n");
         tools   = http (port, "GET /tools HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
         openapi = http (port, "GET /openapi.json HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
@@ -667,6 +712,25 @@ void testServer()
         unknown = post (port, "/call/nothing", "{}");
         foreign = http (port, "GET /health HTTP/1.1\r\nHost: evil.example.com\r\n\r\n");
         browser = post (port, "/call/get_status", "{}", "Origin: https://evil.example.com\r\n");
+
+        // MCP
+        init          = rpc (R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{}}})");
+        oldInit       = rpc (R"({"jsonrpc":"2.0","id":"a","method":"initialize","params":{"protocolVersion":"1999-01-01"}})");
+        mcpTools      = rpc (R"({"jsonrpc":"2.0","id":2,"method":"tools/list"})");
+        mcpCall       = rpc (R"({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_devices","arguments":{}}})");
+        mcpError      = rpc (R"({"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_device","arguments":{"device":"Nope"}}})");
+        notification  = rpc (R"({"jsonrpc":"2.0","method":"notifications/initialized"})");
+        rpcBatch      = rpc (R"([{"jsonrpc":"2.0","id":5,"method":"ping"},{"jsonrpc":"2.0","method":"notifications/initialized"},
+                                {"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"get_status"}}])");
+        getMcp        = http (port, "GET /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+        unknownMethod = rpc (R"({"jsonrpc":"2.0","id":7,"method":"sampling/createMessage"})");
+        instance      = rpc (R"({"jsonrpc":"2.0","id":8,"method":"ping"})", "/mcp?instance=99");
+        mcpForeign    = http (port, "POST /mcp HTTP/1.1\r\nHost: evil.example.com\r\nContent-Length: 2\r\n\r\n{}");
+        mcpBrowser    = rpc (R"({"jsonrpc":"2.0","id":9,"method":"ping"})", "/mcp", "Origin: https://evil.example.com\r\n");
+
+        // Nothing answers a foreign host, not even an /mcp/<anything> path: everything stays local.
+        foreignPath = http (port, "POST /mcp/" + juce::String::repeatedString ("0", 32)
+                                  + " HTTP/1.1\r\nHost: abc.trycloudflare.com\r\nContent-Length: 2\r\n\r\n{}");
         done = true;
     });
     for (int i = 0; ! done.load() && i < 3000; ++i)
@@ -688,6 +752,161 @@ void testServer()
     CHECK (unknown.contains ("400") && unknown.contains ("Unknown tool"));
     CHECK (foreign.contains ("403"));
     CHECK (browser.contains ("403"));
+
+    auto bodyOf = [] (const juce::String& reply) { return json (reply.fromFirstOccurrenceOf ("\r\n\r\n", false, false)); };
+    const auto initResult = bodyOf (init)["result"];
+    CHECK (initResult["protocolVersion"].toString() == "2025-03-26");
+    CHECK (initResult["serverInfo"]["name"].toString() == "superpattern" && initResult["instructions"].toString().contains ("get_guide"));
+    CHECK ((bool) initResult["capabilities"]["tools"].isObject());
+    CHECK (bodyOf (oldInit)["result"]["protocolVersion"].toString() == "2025-06-18" && bodyOf (oldInit)["id"].toString() == "a");
+
+    // tools/list is the same list as GET /tools
+    CHECK (juce::JSON::toString (bodyOf (mcpTools)["result"]["tools"]) == juce::JSON::toString (bodyOf (tools)));
+
+    const auto callResult = bodyOf (mcpCall)["result"];
+    CHECK (! (bool) callResult["isError"] && callResult["content"][0]["type"].toString() == "text");
+    CHECK (callResult["structuredContent"]["result"][0]["name"].toString() == "Net");   // a list: wrapped in {result}
+    const auto errorResult = bodyOf (mcpError)["result"];                                // a tool error is a result
+    CHECK ((bool) errorResult["isError"] && errorResult["content"][0]["text"].toString().contains ("No device called"));
+
+    CHECK (notification.startsWith ("HTTP/1.1 202") && notification.fromFirstOccurrenceOf ("\r\n\r\n", false, false).isEmpty());
+    const auto batch = bodyOf (rpcBatch);
+    CHECK (batch.size() == 2 && (int) batch[0]["id"] == 5 && (int) batch[1]["id"] == 6);
+    CHECK (batch[1]["result"]["structuredContent"]["devices"].operator int() == 1);
+    CHECK (getMcp.contains ("405"));
+    CHECK ((int) bodyOf (unknownMethod)["error"]["code"] == -32601);
+    CHECK (bodyOf (instance)["result"].isObject());          // ping needs no instance
+    CHECK (mcpForeign.contains ("403") && mcpBrowser.contains ("403"));
+
+    CHECK (foreignPath.contains ("403"));
+}
+
+//==============================================================================
+/** A stand-in for SuperPattern's server: /health, and /mcp answers {"echo": method} (202 without an id). */
+class StandIn : private juce::Thread
+{
+public:
+    StandIn() : juce::Thread ("stand-in")
+    {
+        for (int p = 7800; p < 7900 && port == 0; p += 10)
+            if (socket.createListener (p, "127.0.0.1"))
+                port = p;
+        startThread();
+    }
+    ~StandIn() override { signalThreadShouldExit(); socket.close(); stopThread (2000); }
+    int port = 0;
+    std::atomic<int> posts { 0 };
+
+private:
+    void run() override
+    {
+        while (! threadShouldExit())
+        {
+            std::unique_ptr<juce::StreamingSocket> c (socket.waitForNextConnection());
+            if (c == nullptr) continue;
+            juce::String request;
+            char buf[4096];
+            while (c->waitUntilReady (true, 2000) == 1)
+            {
+                const int n = c->read (buf, sizeof (buf), false);
+                if (n <= 0) break;
+                request += juce::String::fromUTF8 (buf, n);
+                const auto head = request.upToFirstOccurrenceOf ("\r\n\r\n", false, false);
+                const int length = head.fromFirstOccurrenceOf ("Content-Length: ", false, true).getIntValue();
+                if (request.contains ("\r\n\r\n") && request.fromFirstOccurrenceOf ("\r\n\r\n", false, false).length() >= length)
+                    break;
+            }
+            int status = 200;
+            juce::String body;
+            if (request.startsWith ("GET /health"))
+                body = R"({"ok":true,"app":"SuperPattern"})";
+            else
+            {
+                ++posts;
+                const auto message = json (request.fromFirstOccurrenceOf ("\r\n\r\n", false, false));
+                auto echo = [] (const juce::var& m)
+                {
+                    return Obj().add ("jsonrpc", "2.0").add ("id", m["id"]).add ("result", Obj().add ("echo", m["method"])).var();
+                };
+                juce::var answer;
+                if (message.isArray())
+                {
+                    juce::Array<juce::var> list;
+                    for (auto& m : *message.getArray()) list.add (echo (m));
+                    answer = list;
+                }
+                else if (control::hasKey (message, "id"))
+                    answer = echo (message);
+                if (answer.isVoid())
+                    status = 202;
+                else   // pretty, on several lines: the bridge must still write one line
+                    body = juce::JSON::toString (answer, false);
+            }
+            const auto reply = "HTTP/1.1 " + juce::String (status) + " X\r\nContent-Length: " + juce::String ((int) body.getNumBytesAsUTF8())
+                             + "\r\nConnection: close\r\n\r\n" + body;
+            c->write (reply.toRawUTF8(), (int) reply.getNumBytesAsUTF8());
+        }
+    }
+    juce::StreamingSocket socket;
+};
+
+void setEnv (const char* name, const juce::String& value)
+{
+   #if JUCE_WINDOWS
+    _putenv_s (name, value.toRawUTF8());
+   #else
+    setenv (name, value.toRawUTF8(), 1);
+   #endif
+}
+
+/** Runs the real "superpattern-mcp --mcp" with these stdin lines; its stdout lines. */
+juce::StringArray runBridge (const juce::StringArray& lines)
+{
+    const auto dir = tempFile ("bridge");
+    dir.createDirectory();
+    const auto in = dir.getChildFile ("in.txt"), out = dir.getChildFile ("out.txt");
+    in.replaceWithText (lines.joinIntoString ("\n") + "\n");
+    out.deleteFile();
+    juce::String command;
+    command << "\"" << SP_BRIDGE_PATH << "\" --mcp < \"" << in.getFullPathName() << "\" > \"" << out.getFullPathName() << "\"";
+   #if JUCE_WINDOWS
+    command = "\"" + command + "\"";     // cmd /c strips the outer quotes
+   #endif
+    CHECK (std::system (command.toRawUTF8()) == 0);
+    juce::StringArray result;
+    result.addLines (out.loadFileAsString());
+    result.removeEmptyStrings();
+    return result;
+}
+
+void testBridge()
+{
+    const juce::StringArray messages {
+        R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}})",
+        R"({"jsonrpc":"2.0","method":"notifications/initialized"})",
+        R"({"jsonrpc":"2.0","id":2,"method":"tools/list"})",
+        R"([{"jsonrpc":"2.0","id":3,"method":"ping"},{"jsonrpc":"2.0","id":4,"method":"ping"}])" };
+
+    // Nothing to start and nobody answers: a JSON-RPC error per message that waits for one.
+    setEnv ("SUPERPATTERN_APP", tempFile ("no-such-app").getFullPathName());
+    {
+        StandIn closed;          // takes a free block of ports, then closes it
+        setEnv ("SUPERPATTERN_PORT", juce::String (closed.port));
+    }
+    const auto failed = runBridge ({ messages[0], messages[1] });
+    CHECK (failed.size() == 1);
+    CHECK ((int) json (failed[0])["error"]["code"] == -32000 && json (failed[0])["error"]["message"].toString().contains ("not found"));
+
+    StandIn server;
+    CHECK (server.port > 0);
+    setEnv ("SUPERPATTERN_PORT", juce::String (server.port));
+    const auto lines = runBridge (messages);
+    CHECK (lines.size() == 3);                                   // the notification gets no line
+    CHECK ((int) json (lines[0])["id"] == 1 && json (lines[0])["result"]["echo"].toString() == "initialize");
+    CHECK ((int) json (lines[1])["id"] == 2 && json (lines[1])["result"]["echo"].toString() == "tools/list");
+    CHECK (json (lines[2]).isArray());
+    CHECK (server.posts.load() == 4);
+    setEnv ("SUPERPATTERN_PORT", "7637");
 }
 } // namespace
 
@@ -719,7 +938,9 @@ int main()
     testTransportAndSettings();
     testTimelineAndExport();
     testProjectAndBatch();
+    testUndoAndUnsavedChanges();
     testServer();
+    testBridge();
     testAiSideIsUpToDate();
 
     if (failures == 0)

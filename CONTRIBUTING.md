@@ -37,4 +37,4 @@ SuperPattern is also published on the Mac App Store, which the AGPL alone doesn'
 
 ## The AI control API must follow every change
 
-SuperPattern can be controlled by AI assistants through `Source/Control/` and `mcp/` (see [docs/AI_CONTROL.md](docs/AI_CONTROL.md)). If your change adds, changes or removes anything a user can do, change the control API in the same pull request, update the guide text in `Source/Control/ControlGuide.cpp`, add a test in `tests/ControlTests.cpp`, and refresh the saved tool list with `SP_UPDATE_SNAPSHOT=1 ./build/SuperPatternControlTests`. The control tests fail when it is out of date.
+SuperPattern can be controlled by AI assistants through `Source/Control/` (MCP is built in; see [docs/AI_CONTROL.md](docs/AI_CONTROL.md)). If your change adds, changes or removes anything a user can do, change the control API in the same pull request, update the guide text in `Source/Control/ControlGuide.cpp`, and add a test in `tests/ControlTests.cpp`. The control tests fail when a setting has no description or a device is missing from the guide.

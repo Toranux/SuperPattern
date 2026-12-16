@@ -49,12 +49,19 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 - The AI control reaches all of it (`chord-pattern`; styles by name or id, rhythm as text, chords as degree + type).
 
 ### AI control (MCP)
-- **Claude, ChatGPT and any other AI can now play and edit SuperPattern.** The plugin runs a small control server on this computer only (`127.0.0.1:7437`) that reaches everything the window can do: add and remove devices, every setting, every step of every drum, melody, mono and chord pattern, actions (shift, randomize, transpose ...), the timeline (tracks, clips, clip values, loop, end marker), MIDI routing and tempo, play / stop / seek, project files, and MIDI export. Wrong values are refused with a message that says what is allowed.
-- The new `mcp/` folder holds the MCP server (Node.js) that turns this into tools for AI apps: `mcp/claude/` (Claude Desktop and Claude Code) and `mcp/chatgpt/` (ChatGPT, over a tunnel). The tool list comes from the plugin, so a new feature needs no change there. Other AIs can use the same two entry points (stdio and HTTP) or the OpenAPI file at `/openapi.json`.
-- **⚙ Settings → Let AI assistants play and edit this** turns it off (also: environment variable `SUPERPATTERN_CONTROL=0`). It is left out of the Mac App Store build.
+- **Claude, ChatGPT and any other AI can now play and edit SuperPattern.** The plugin runs a small control server on this computer only (`127.0.0.1:7437`) that reaches everything the window can do: add and remove devices, every setting, every step of every drum, melody, mono and chord pattern, actions (shift, randomize, transpose ...), the timeline (tracks, clips, clip values, loop, end marker), MIDI routing and tempo, play / stop / seek, project files, undo, a picture of the window, and MIDI export. Wrong values are refused with a message that says what is allowed.
+- **MCP is built in: nothing to install, and everything stays on this computer.** AI apps that start a program (Claude Desktop, Claude Code, Codex / ChatGPT, Cursor, Gemini CLI) run `superpattern-mcp --mcp`, a small program shipped with the app (macOS: `SuperPattern.app/Contents/MacOS/superpattern-mcp`; Windows and Linux: next to the app). It finds the running SuperPattern (app or plugin) and opens the app when none is running. Apps that take a URL use `http://127.0.0.1:7437/mcp`. The same connection as LoopLoopGo's.
+- A Claude Desktop extension (`SuperPattern.mcpb`): double-click it to connect Claude to SuperPattern; nothing leaves this computer. `tools/package_claude.sh` builds it.
+- **ChatGPT** connects through **Codex**, with the same `--mcp` command as Claude Code.
+- **⚙ Settings → AI assistants (MCP)…** turns the control on and off, and shows the command and the URL with Copy buttons. `SUPERPATTERN_CONTROL=0` also turns it off. It is left out of the Mac App Store build.
+- New tools `undo`, `redo` and `screenshot`; `new_project` and `open_project` refuse to drop unsaved changes unless `discard_changes` is true; `get_status` tells `canUndo`, `canRedo` and `unsavedChanges`. The tool list carries MCP's `annotations.readOnlyHint`.
 - The AI guide explains **Repeats, Loop and End** with recipes (a clip's repeats, the loop section and its count, the end marker, what happens without an end), and the tool descriptions say how they differ.
-- A test now fails when the AI side is out of date with the plugin (stale tool list, undescribed setting, device missing from the guide).
-- Docs: [AI control](docs/AI_CONTROL.md), [mcp/README.md](mcp/README.md).
+- A test fails when the AI side is out of date with the plugin (undescribed setting, device missing from the guide).
+- Docs: [AI control](docs/AI_CONTROL.md) (setup for Claude Desktop, Claude Code, Codex / ChatGPT and Cursor).
+
+### Undo and unsaved changes
+- **↶ Undo / Redo ↷** under the logo, and Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z in the standalone app: every edit in the window (and every AI change) is a step, up to 100.
+- The project name shows **•** when there are unsaved changes, and **New** and **Open** ask before dropping them.
 
 ## [1.2.0] – 2026-12-02
 

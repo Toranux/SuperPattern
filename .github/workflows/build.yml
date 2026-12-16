@@ -150,7 +150,7 @@ jobs:
           $P = "SuperPattern-$V-Windows"
           New-Item -ItemType Directory -Force -Path "dist/$P" | Out-Null
           Copy-Item -Recurse "$A/VST3/SuperPattern.vst3" "dist/$P/"
-          Copy-Item "$A/Standalone/SuperPattern.exe" "dist/$P/"
+          Copy-Item "$A/Standalone/SuperPattern.exe", "$A/Standalone/superpattern-mcp.exe" "dist/$P/"
           Copy-Item README.md, LICENSE, CHANGELOG.md, docs/PLATFORMS.md "dist/$P/"
           Compress-Archive -Path "dist/$P" -DestinationPath "dist/$P.zip"
 
@@ -163,7 +163,7 @@ jobs:
           P=SuperPattern-$V-Linux
           mkdir -p dist/$P
           cp -R "$A/VST3/SuperPattern.vst3" dist/$P/
-          cp "$A/Standalone/SuperPattern" dist/$P/
+          cp "$A/Standalone/SuperPattern" "$A/Standalone/superpattern-mcp" dist/$P/
           cp README.md LICENSE CHANGELOG.md docs/PLATFORMS.md dist/$P/
           tar -C dist -czf dist/$P.tar.gz $P
 
@@ -176,20 +176,6 @@ jobs:
             dist/*.zip
             dist/*.tar.gz
           if-no-files-found: error
-
-  mcp:
-    name: MCP server
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Install and test
-        working-directory: mcp
-        run: |
-          npm ci || npm install --no-audit --no-fund
-          npm test
 
   appstore:
     name: Mac App Store

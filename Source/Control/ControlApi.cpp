@@ -1,5 +1,6 @@
 // The control API: project, transport, routing and rack tools. Patterns and the song are in ControlSong.cpp.
 #include "ControlApi.h"
+#include "Mcp.h"
 #include "../PluginProcessor.h"
 
 namespace sp::control
@@ -38,27 +39,45 @@ void Api::add (const juce::String& name, const juce::String& description, const 
     toolList.push_back ({ name, description, objectSchema (properties, required), readOnly, std::move (run) });
 }
 
-juce::var Api::call (const juce::String& tool, const juce::var& params)
+const Tool& Api::find (const juce::String& tool) const
 {
     for (auto& t : toolList)
-    {
-        if (t.name != tool) continue;
-        if (! params.isVoid() && ! params.isObject())
-            fail ("The arguments must be a JSON object");
-        return t.run (params.isVoid() ? noProperties : params);
-    }
+        if (t.name == tool)
+            return t;
 
     juce::StringArray names;
     for (auto& t : toolList) names.add (t.name);
     fail ("Unknown tool \"" + tool + "\". Tools: " + names.joinIntoString (", "));
 }
 
+juce::var Api::run (const Tool& t, const juce::var& params)
+{
+    if (! params.isVoid() && params.getDynamicObject() == nullptr)
+        fail ("The arguments must be a JSON object");
+    return t.run (params.isVoid() ? noProperties : params);
+}
+
+juce::var Api::call (const juce::String& tool, const juce::var& params)
+{
+    const auto& t = find (tool);
+    if (t.readOnly)
+        return run (t, params);
+
+    // Each call that changes something is one undo step (also when it failed half way).
+    struct Checkpoint
+    {
+        SuperPatternProcessor& p;
+        ~Checkpoint() { p.checkpoint(); }
+    } checkpoint { proc };
+    return run (t, params);
+}
+
 juce::var Api::catalog() const
 {
     juce::Array<juce::var> list;
     for (auto& t : toolList)
-        list.add (Obj().add ("name", t.name).add ("description", t.description)
-                       .add ("inputSchema", t.inputSchema).add ("readOnly", t.readOnly));
+        list.add (Obj().add ("name", t.name).add ("description", t.description).add ("inputSchema", t.inputSchema)
+                       .add ("annotations", Obj().add ("readOnlyHint", t.readOnly)));
     return list;
 }
 
@@ -238,6 +257,9 @@ juce::var Api::status() const
                 .add ("devices", (int) proc.getDevices().size())
                 .add ("maxDevices", SuperPatternProcessor::kMaxDevices)
                 .add ("projectFile", proc.getProjectFile().getFullPathName())
+                .add ("unsavedChanges", proc.hasUnsavedChanges())
+                .add ("canUndo", proc.canUndo())
+                .add ("canRedo", proc.canRedo())
                 .add ("virtualPort", Obj().add ("name", proc.getVirtualPortName()).add ("available", proc.hasVirtualPort())
                                           .add ("enabled", proc.virtualOutEnabled.load()))
                 .add ("outputDevice", proc.getOutputDeviceName())
@@ -299,7 +321,7 @@ juce::var Api::batch (const juce::var& params)
             fail ("A batch cannot contain a batch");
         try
         {
-            results.add (Obj().add ("ok", true).add ("result", call (tool, getKey (c, "arguments"))));
+            results.add (Obj().add ("ok", true).add ("result", run (find (tool), getKey (c, "arguments"))));
         }
         catch (const ApiError& e)
         {
@@ -309,6 +331,53 @@ juce::var Api::batch (const juce::var& params)
         }
     }
     return results;
+}
+
+void Api::requireNoUnsavedChanges (const juce::var& params)
+{
+    const bool discard = hasKey (params, "discard_changes") && asBool (getKey (params, "discard_changes"), "discard_changes");
+    if (! discard && proc.hasUnsavedChanges())
+        fail ("The project has unsaved changes. Save them first with save_project, or call again with "
+              "\"discard_changes\": true to drop them");
+}
+
+juce::var Api::discardSchema()
+{
+    return prop ("boolean", "Drop the unsaved changes of the current project (default false: refused when there are any)");
+}
+
+juce::var Api::screenshot (const juce::var& params)
+{
+    auto* editor = proc.getActiveEditor();
+    if (editor == nullptr || ! editor->isShowing())
+        fail ("SuperPattern's window is closed. Open it (in a DAW: open the plugin's window) and try again");
+
+    auto area = editor->getLocalBounds();
+    if (hasKey (params, "crop"))
+    {
+        const auto c = getKey (params, "crop");
+        const juce::Rectangle<int> wanted (asInt (getKey (c, "x"), "crop.x"), asInt (getKey (c, "y"), "crop.y"),
+                                           asInt (getKey (c, "w"), "crop.w"), asInt (getKey (c, "h"), "crop.h"));
+        area = area.getIntersection (wanted);
+        if (area.isEmpty())
+            fail ("crop: the area is outside the window, which is " + juce::String (editor->getWidth()) + " x "
+                  + juce::String (editor->getHeight()) + " pixels");
+    }
+    const int maxWidth = hasKey (params, "max_width") ? asInt (getKey (params, "max_width"), "max_width") : 1600;
+    if (maxWidth < 16)
+        fail ("max_width: must be 16 or more");
+
+    auto image = editor->createComponentSnapshot (area, true, 1.0f);
+    if (image.getWidth() > maxWidth)
+        image = image.rescaled (maxWidth, juce::jmax (1, image.getHeight() * maxWidth / image.getWidth()),
+                                juce::Graphics::highResamplingQuality);
+
+    juce::MemoryOutputStream png;
+    juce::PNGImageFormat().writeImageToStream (image, png);
+    return mcp::imageResult (png.getMemoryBlock(),
+                             "SuperPattern window, " + juce::String (image.getWidth()) + " x " + juce::String (image.getHeight())
+                               + " pixels (area x " + juce::String (area.getX()) + ", y " + juce::String (area.getY())
+                               + ", w " + juce::String (area.getWidth()) + ", h " + juce::String (area.getHeight()) + ")");
 }
 
 //==============================================================================
@@ -330,7 +399,7 @@ void Api::registerGeneralTools()
 
     add ("batch",
          "Run several tools in one call, in order. Use it to build something in one go (add a device, set its pattern, press play). "
-         "Returns one result per call; stops at the first error unless stopOnError is false.",
+         "Returns one result per call; stops at the first error unless stopOnError is false. The whole batch is one undo step.",
          Obj().add ("calls", Obj().add ("type", "array").add ("description", "The calls to make")
                          .add ("items", objectSchema (Obj().add ("tool", prop ("string", "Tool name"))
                                                            .add ("arguments", prop ("object", "Arguments of that tool")), { "tool" })))
@@ -402,8 +471,15 @@ void Api::registerGeneralTools()
          });
 
     // ---- project files -----------------------------------------------------
-    add ("new_project", "Remove ALL devices and start an empty project. This cannot be undone; save first if it matters.",
-         noProperties, {}, false, [this] (const juce::var&) { proc.newProject(); return status(); });
+    add ("new_project", "Remove ALL devices and start an empty project. This cannot be undone. Refused while the project has "
+                        "unsaved changes, unless discard_changes is true (save_project first if they matter).",
+         Obj().add ("discard_changes", discardSchema()), {}, false,
+         [this] (const juce::var& a)
+         {
+             requireNoUnsavedChanges (a);
+             proc.newProject();
+             return status();
+         });
 
     add ("save_project", "Save the project as a .superpattern file (routing is not included). Without a path it saves to the project's own file.",
          Obj().add ("path", prop ("string", "Absolute file path (the .superpattern extension is added if missing)")), {}, false,
@@ -418,11 +494,13 @@ void Api::registerGeneralTools()
              return Obj().add ("path", file.getFullPathName());
          });
 
-    add ("open_project", "Open a .superpattern file. This replaces the current rack.",
-         Obj().add ("path", prop ("string", "Absolute path of the project file")), { "path" }, false,
+    add ("open_project", "Open a .superpattern file. This replaces the current rack and cannot be undone. Refused while the "
+                         "project has unsaved changes, unless discard_changes is true.",
+         Obj().add ("path", prop ("string", "Absolute path of the project file")).add ("discard_changes", discardSchema()), { "path" }, false,
          [this] (const juce::var& a)
          {
              const auto file = checkedPath (getKey (a, "path"), {}, "path");
+             requireNoUnsavedChanges (a);
              if (! file.existsAsFile())
                  fail ("No such file: " + file.getFullPathName());
              if (! proc.loadProject (file))
@@ -439,6 +517,32 @@ void Api::registerGeneralTools()
                  list.add (Obj().add ("path", path).add ("exists", juce::File (path).existsAsFile()));
              return juce::var (list);
          });
+
+    add ("undo", "Undo the last change to the project (one step, like Undo in the window). Each tool call that changes "
+                 "something, a whole batch, and each edit in the window is one step.",
+         noProperties, {}, false, [this] (const juce::var&)
+         {
+             if (! proc.undo())
+                 fail ("Nothing to undo");
+             return status();
+         });
+
+    add ("redo", "Redo the last change that was undone (one step, like Redo in the window).",
+         noProperties, {}, false, [this] (const juce::var&)
+         {
+             if (! proc.redo())
+                 fail ("Nothing to redo");
+             return status();
+         });
+
+    add ("screenshot",
+         "A PNG picture of SuperPattern's window, to see what the user sees. Optional crop {x, y, w, h} in window pixels "
+         "and max_width (the picture is scaled down to it, default 1600).",
+         Obj().add ("crop", objectSchema (Obj().add ("x", prop ("integer", "Left, in window pixels")).add ("y", prop ("integer", "Top"))
+                                               .add ("w", prop ("integer", "Width")).add ("h", prop ("integer", "Height")),
+                                          { "x", "y", "w", "h" }))
+              .add ("max_width", prop ("integer", "Largest width of the picture in pixels (default 1600)")),
+         {}, true, [this] (const juce::var& a) { return screenshot (a); });
 
     add ("export_project_xml",
          "The whole project as XML text (every device, pattern, track and setting; no routing). A complete backup you can restore with import_project_xml.",

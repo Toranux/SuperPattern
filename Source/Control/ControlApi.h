@@ -28,10 +28,11 @@ public:
 
     const std::vector<Tool>& tools() const { return toolList; }
 
-    /** Runs a tool. Throws ApiError with a message the caller can act on. */
+    /** Runs a tool. Throws ApiError with a message the caller can act on. A tool that changes
+        something is one undo step. */
     juce::var call (const juce::String& tool, const juce::var& params);
 
-    /** [{name, description, inputSchema, readOnly}] */
+    /** [{name, description, inputSchema, annotations: {readOnlyHint}}], as MCP lists tools. */
     juce::var catalog() const;
 
     /** The "how to make music with this" guide (markdown). */
@@ -46,6 +47,9 @@ private:
     void registerPatternTools();
     void registerSongTools();
 
+    const Tool& find (const juce::String& tool) const;
+    juce::var run (const Tool&, const juce::var& params);
+
     // Lookups (throw ApiError when nothing matches)
     sp::Device& device (const juce::var& params, const juce::String& key = "device") const;
     int patternOf (sp::Device&, const juce::var& params, const juce::String& key = "pattern") const;
@@ -59,6 +63,9 @@ private:
     juce::var status() const;
     juce::var project (bool withPatterns);
     juce::var batch (const juce::var& params);
+    juce::var screenshot (const juce::var& params);
+    void requireNoUnsavedChanges (const juce::var& params);
+    static juce::var discardSchema();
 
     static juce::File checkedPath (const juce::var& path, const juce::String& extension, const juce::String& what);
     static juce::var devicePropertySchema (const juce::String& description);

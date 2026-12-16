@@ -46,7 +46,8 @@ inline juce::var arrayOf (const juce::StringArray& s)
     return a;
 }
 
-inline bool hasKey (const juce::var& v, const juce::String& key) { return v.isObject() && v.getDynamicObject()->hasProperty (key); }
+// Note: in JUCE an array is also isObject(), but has no DynamicObject.
+inline bool hasKey (const juce::var& v, const juce::String& key) { auto* o = v.getDynamicObject(); return o != nullptr && o->hasProperty (key); }
 inline juce::var getKey (const juce::var& v, const juce::String& key) { return v.isObject() ? v.getProperty (key, juce::var()) : juce::var(); }
 
 /** Visits every property of a JSON object. */

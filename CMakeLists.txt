@@ -100,7 +100,9 @@ set(SP_ENGINE_SOURCES
     Source/Control/ControlApi.cpp
     Source/Control/ControlSong.cpp
     Source/Control/ControlGuide.cpp
-    Source/Control/ControlServer.cpp)
+    Source/Control/ControlServer.cpp
+    Source/Control/Mcp.cpp
+    Source/Control/LocalHttp.cpp)
 
 set(SP_UI_SOURCES
     Source/PluginEditor.cpp
@@ -115,7 +117,8 @@ set(SP_UI_SOURCES
     Source/UI/KarvanDrumUI.cpp
     Source/UI/KarvanMelodyUI.cpp
     Source/UI/PatternSelector.cpp
-    Source/UI/TimelinePanel.cpp)
+    Source/UI/TimelinePanel.cpp
+    Source/UI/AiSettingsPanel.cpp)
 
 target_sources(SuperPattern PRIVATE ${SP_ENGINE_SOURCES} ${SP_UI_SOURCES} Source/SandboxAccess.cpp Source/StandaloneApp.cpp)
 if(APPLE)
@@ -141,6 +144,35 @@ target_link_libraries(SuperPattern
     PRIVATE juce::juce_audio_utils juce::juce_audio_devices
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 
+# ---- MCP bridge: "superpattern-mcp --mcp" ----------------------------------------
+# The program AI apps start (MCP over stdio). juce_core only: no window, no audio engine.
+# It ships next to the Standalone app (macOS: inside SuperPattern.app/Contents/MacOS).
+if(SP_CONTROL_SERVER)
+    juce_add_console_app(SuperPatternMcp VERSION ${PROJECT_VERSION})
+    target_sources(SuperPatternMcp PRIVATE
+        Source/Control/BridgeMain.cpp
+        Source/Control/McpBridge.cpp
+        Source/Control/LocalHttp.cpp)
+    target_compile_definitions(SuperPatternMcp PRIVATE
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        SP_VERSION_STRING="${PROJECT_VERSION}")
+    set_target_properties(SuperPatternMcp PROPERTIES OUTPUT_NAME "superpattern-mcp")
+    target_link_libraries(SuperPatternMcp
+        PRIVATE juce::juce_core
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+
+    add_dependencies(SuperPattern_Standalone SuperPatternMcp)
+    if(APPLE)
+        set(SP_BRIDGE_DESTINATION "$<TARGET_BUNDLE_CONTENT_DIR:SuperPattern_Standalone>/MacOS/")
+    else()
+        set(SP_BRIDGE_DESTINATION "$<TARGET_FILE_DIR:SuperPattern_Standalone>/")
+    endif()
+    add_custom_command(TARGET SuperPattern_Standalone POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:SuperPatternMcp>" "${SP_BRIDGE_DESTINATION}"
+        VERBATIM)
+endif()
+
 # ---- Tests ------------------------------------------------------------------------
 if(SP_BUILD_TESTS)
     enable_testing()
@@ -155,7 +187,10 @@ if(SP_BUILD_TESTS)
     # The control API (what AIs use) and its HTTP server.
     add_executable(SuperPatternControlTests tests/ControlTests.cpp)
     target_include_directories(SuperPatternControlTests PRIVATE Source)
-    target_compile_definitions(SuperPatternControlTests PRIVATE SP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+    if(TARGET SuperPatternMcp)
+        target_compile_definitions(SuperPatternControlTests PRIVATE SP_BRIDGE_PATH="$<TARGET_FILE:SuperPatternMcp>")
+        add_dependencies(SuperPatternControlTests SuperPatternMcp)
+    endif()
     target_link_libraries(SuperPatternControlTests PRIVATE SuperPattern juce::juce_audio_utils juce::juce_audio_devices)
     add_test(NAME control COMMAND SuperPatternControlTests)
 endif()

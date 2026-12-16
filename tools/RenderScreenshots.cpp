@@ -11,6 +11,8 @@
 #include "ChordSequencer.h"
 #include "KarvanDrum.h"
 #include "KarvanMelody.h"
+#include "UI/AiSettingsPanel.h"
+#include "Control/ControlServer.h"
 #include <iostream>
 
 using namespace sp;
@@ -157,6 +159,15 @@ juce::Image snapshot (juce::Component& c, juce::Rectangle<int> area, float scale
 
 int main (int argc, char** argv)
 {
+    // Never touch the user's own settings.
+    const auto settingsDir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("SuperPatternScreenshotSettings");
+    settingsDir.deleteRecursively();
+   #if JUCE_WINDOWS
+    _putenv_s ("SUPERPATTERN_SETTINGS_DIR", settingsDir.getFullPathName().toRawUTF8());
+   #else
+    setenv ("SUPERPATTERN_SETTINGS_DIR", settingsDir.getFullPathName().toRawUTF8(), 1);
+   #endif
+
     juce::ScopedJuceInitialiser_GUI juce;
     const juce::File out (argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile (argv[1])
                                    : juce::File::getCurrentWorkingDirectory().getChildFile ("docs/images"));
@@ -475,5 +486,18 @@ int main (int argc, char** argv)
         ed->refreshNow();
         save (snapshot (*ed, ed->getLocalBounds(), scale), out.getChildFile ("empty-rack.png"));
     }
+
+    // 8. Settings > AI assistants
+    {
+        SuperPatternProcessor p;
+        sp::control::Server::setEnabled (true);
+        sp::ui::LookAndFeel lnf;
+        sp::ui::AiSettingsPanel panel (juce::File ("/Applications/SuperPattern.app/Contents/MacOS/superpattern-mcp"));
+        panel.setLookAndFeel (&lnf);
+        panel.setVisible (true);
+        save (snapshot (panel, panel.getLocalBounds(), scale), out.getChildFile ("ai-settings.png"));
+        panel.setLookAndFeel (nullptr);
+    }
+    settingsDir.deleteRecursively();
     return 0;
 }
