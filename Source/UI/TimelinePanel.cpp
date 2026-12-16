@@ -19,6 +19,8 @@ namespace
         if (d.typeId == "melody-pattern") return col::melody;
         if (d.typeId == "mono-pattern")   return col::mono;
         if (d.typeId == "chord-pattern")  return col::chord;
+        if (d.typeId == "karvan-drum") return col::karvanDrum;
+        if (d.typeId == "karvan-melody") return col::karvanMelody;
         return col::accent;
     }
 

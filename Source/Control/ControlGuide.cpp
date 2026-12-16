@@ -43,6 +43,56 @@ devices to the rack, writing patterns into them, and playing them. Everything th
    "p-oompah"; `list_device_types` -> reference.styles) and then change single strokes. `sustain` = let ring.
    How it differs from melody-pattern: melody-pattern makes ONE melodic line that follows chords; chord-pattern plays the
    chords themselves (several notes at once, or broken chords). Use it under a melody or a mono bass.
+5. **karvan-drum** (oriental percussion, channel 10): an AUTOMATIC ensemble for Persian, Kurdish, Arabic, Khaliji,
+   Maghreb, Turkish, Balkan, Greek, Caucasus, Central Asian (Afghan, Uzbek, Uyghur), Indian and modern fusion rhythms. A pattern is a `style`
+   (141 rhythmic cycles: Shesh-o-Hasht, Baba Karam, Bandari, Maqsum, Saidi, Karsilama, Ruchenitsa 7/16, Teentaal ...;
+   `list_device_types` -> reference.styles, grouped by region and group) played by five parts: `drum` (tombak, darbuka,
+   tabla ...), `bass` (dohol, davul, tapan, dhol ...), `frame` (daf, dayereh, riq, def ...), `metal` (senj, zang, zil,
+   manjira ...) and `hands` (claps, beshkan snaps, spoons). Setting `style`, `section` (Groove, Variation, Fill, Break,
+   Intro, Ending), `cycles` (1/2/4), `complexity` (0-1) or `seed` WRITES EVERY PART AGAIN. `complexity` 0 is the
+   style's cycle exactly as written; higher adds that tradition's ornaments around it (Arabic tek-ka around a fixed dum-tek
+   iqa; Persian: no beat left empty from 0.5, then bak, the other hand, pelengs and riz on the steps in between; Indian
+   te-ka after the bols) and longer fills. Then fine-tune: `strokes` per part (D dum, T tek, K ka, S slap, P pop, J shake,
+   B dha, H dhin, R roll + '-', F flam, small letter = ghost), `instruments`, `play` (which parts sound). Device settings
+   shape the feel: `ornaments` (how many ghost notes), `accent` and `humanize` (both 0 by default: every stroke as written), `roll`, `levels`, `splitChannels` (one channel
+   per part; off = one drum program with every sound on one channel). The KIT is `noteMap`: the MIDI note of each sound of
+   each instrument (up to 4 alternates, played in turn), so the device matches the user's sampler pads. The actions
+   `import_mpc_program` (reads an MPC .xpm / .xty / .xtd program and places its samples by their names: tom, tik, peleng, riz, rip,
+   taragh ...), `load_kit` and `save_kit` (.karvankit files) set it from files. A kit's recorded roll / flam replace the
+   R / F strokes; X Y Z are extra sounds (tombak: taragh, rat, khert).
+   How it differs from drum-pattern: drum-pattern is a plain grid you fill by hand (kick, snare, hats); karvan-drum
+   knows the traditions and writes whole oriental percussion parts for you, in odd meters too (7/8, 9/8, 10/8, 7/16 ...).
+   Pick the section per song part: Intro -> Groove -> Variation -> Fill -> Ending, and arrange them on the timeline.
+6. **karvan-melody** (oriental melodic ensemble, channel 1 + one channel per part): the melodic partner of karvan-drum.
+   A pattern = a `style` (the SAME rhythm ids as karvan-drum) + a `mode` (85: Persian dastgah and avaz such as shur, homayun,
+   segah, chahargah, mahur, dashti, bayat-tork; Arabic maqamat bayati, rast, sikah, hijaz, saba ...; Turkish makams; Greek
+   dromoi; mugham; maqom; ragas such as yaman, bhairavi, kafi; `list_device_types` -> reference.modes with their cents).
+   Four parts: `lead` (tar, santur, kamancheh, ney, oud, qanun, clarinet, sitar ...), `second` (plays the lead's melody its own
+   way = heterophony, or answers it), `accomp` (ostinato on the cycle, chords, or a sustained echo) and `bass` (bass line or a
+   drone: tanpura, shruti, dam). Setting `style`, `mode`, `section`, `cycles`, `complexity` or `seed` WRITES THE MELODY AGAIN
+   by the rules of that tradition: phrases ask (end on the shahed) and answer (end on the ist), mostly stepwise, ragas skip
+   degrees going up, dance traditions repeat motifs a degree higher or lower, ornaments by tradition (tahrir, trill, riz;
+   mordent; meend). Modes with `learned: true` in reference.modes (the 12 Persian dastgahs from the radif, 10 Turkish
+   makams from SymbTr, 3 Andalusian tab' from the nawba corpus, 9 Hindustani ragas from recordings) draw the lead from
+   phrases LEARNED from that music (moves, cadences, phrase shapes, ist chain, note lengths, a measured silence between
+   phrases; 6/8 styles: bar rhythms of Persian 6/8 songs); the last phrase ends on the mode's learned final. The other
+   modes (Arabic, Greek, Balkan, Caucasus, Carnatic ...) keep the rules above. A mode's `moving` degree sounds higher
+   going up than coming down (Hijaz's sixth 850 / 800, Khamaj's and Desh's Ni, Nihavend's seventh): the next note
+   decides, so write it as one degree. reference.learnedFrom credits the sources. Each Persian style brings the mode learned for it (Baba Karam homayun, Gilaki dashti, pop shur ...;
+   Reng and Zarbi 2/4 also their own bar rhythms). Persian DANCE and SONG styles (reference.styles -> lead "song": Baba
+   Karam, Bandari, Persian Pop, Shesh-o-Hasht, Kurdish, Lori, northern ...) play the SONG kind instead of radif phrases:
+   one short motif per bar on a rhythm measured in dance songs, repeated and varied bar after bar in 4-bar forms (AABA
+   ...), moves and bar starts learned from songs in that scale, chromatic lower neighbours (`l`, Baba Karam's G# under A);
+   classical styles (lead "radif": Chaharmezrab, Reng, Zarbi ...) keep the phrases. For the song kind, complexity only
+   changes the ornaments. A style from another tradition (region + group), or a Persian
+   style with another learned mode, also brings its mode and instruments; else your mode stays.
+   Fine-tune with `notes` per part: one token per step, a scale DEGREE (0 = tonic, 7 = octave in a 7-note mode, -1 below),
+   then marks: ~ soft, * chord, g grace, t trill, m mordent, s slide, r tremolo, l chromatic (a semitone under the
+   degree above); - hold, . rest. Degrees stay in the mode, so
+   quarter tones (koron, half-flats) come by themselves; they are sent as PITCH BEND (`microtones`, `bendRange` must match the
+   synth, `splitChannels` keeps each part on its own channel). `key` = the tonic (G for Shur on the tar, D for Bayati).
+   How it differs: melody-pattern makes one Western-scale line over chords; karvan-melody is a whole oriental ensemble in modes
+   with quarter tones. Use it with a karvan-drum on the same style (and the same section) so both follow one cycle.
 
 Each device also has: `channel` (MIDI channel 1-16), `bypass` (off), `running` (play on its own), `muted`, and a set of
 sound-shaping settings (gate = note length, velocities, shuffle ...). `update_device` changes them.
@@ -65,6 +115,15 @@ Mono bass example:
 Chord example (a folk guitar in G, four bars): device settings `{"instrument":"Guitar","key":"G","mode":"Major"}`, then
 `{"style":"g-folk","bars":4,"chords":[0,4,5,{"degree":3,"type":"Add9"}]}`. Piano ballad: `{"style":"p-ballad"}` with
 `{"instrument":"Piano"}`. The action `new_pattern` picks a style and a progression by itself; `vary` changes a few strokes.
+
+Karvan Melody example (on top of the drums below): `add_device` {"type":"karvan-melody","settings":{"key":"G"}}, then A1
+`{"style":"fa-shesh-hasht","mode":"shur","section":"Groove"}`; a sad version in Bayat-e Esfahan: `{"mode":"esfahan"}`;
+change one note: read `notes`, edit the tokens, write them back.
+
+Karvan example (a Persian 6/8 for a wedding song): `add_device` {"type":"karvan-drum"}, then pattern A1
+`{"style":"fa-shesh-hasht","section":"Groove","complexity":0.5}`, A2 `{"style":"fa-shesh-hasht","section":"Fill","cycles":2}`,
+A3 `{"style":"fa-shesh-hasht","section":"Ending"}`. Only tombak and daf: `{"instruments":{"frame":"daf"},"play":{"bass":false,"metal":false,"hands":false}}`
+or the action `ensemble` {"preset":"drum"}. Set the tempo inside the style's range (reference.styles -> tempo).
 
 Melody example: set the device to `{"key":"A","mode":"Minor","octave":2}`, then a pattern
 `{"bars":4,"resolution":"1/16","ring":16,"hits":7,"chords":[0,5,3,4],"contour":[0.3,0.35,0.5,...]}` or use the action `new_melody`.

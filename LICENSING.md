@@ -6,6 +6,10 @@ SuperPattern is © 2026 Toranux and is released under the **GNU AGPL v3** ([LICE
 
 As the copyright holder, Toranux also publishes SuperPattern on the **Mac App Store**. That build is distributed by Toranux under the App Store's terms. The AGPL still applies to the source code here.
 
+## Learned melodies
+
+Karvan Melody contains counts measured from music corpora (moves, cadences, rhythms, forms), not their melodies. The sources and their licences are listed in [CREDITS.md](CREDITS.md).
+
 ## JUCE
 
 SuperPattern is built with [JUCE](https://juce.com), which is dual-licensed under the AGPLv3 and the JUCE licence.

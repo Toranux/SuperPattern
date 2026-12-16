@@ -82,11 +82,21 @@ set(SP_ENGINE_SOURCES
     Source/MelodySequencer.cpp
     Source/MonoSequencer.cpp
     Source/ChordSequencer.cpp
+    Source/KarvanDrum.cpp
+    Source/KarvanCatalogue.cpp
+    Source/KarvanCommon.cpp
+    Source/KarvanKit.cpp
+    Source/KarvanMelody.cpp
+    Source/KarvanMelodyCatalogue.cpp
+    Source/KarvanPhrases.cpp
+    Source/KarvanPhraseModels.cpp
     Source/Control/DeviceRemote.cpp
     Source/Control/DrumRemote.cpp
     Source/Control/MelodyRemote.cpp
     Source/Control/MonoRemote.cpp
     Source/Control/ChordRemote.cpp
+    Source/Control/KarvanDrumRemote.cpp
+    Source/Control/KarvanMelodyRemote.cpp
     Source/Control/ControlApi.cpp
     Source/Control/ControlSong.cpp
     Source/Control/ControlGuide.cpp
@@ -101,6 +111,9 @@ set(SP_UI_SOURCES
     Source/UI/MelodySequencerUI.cpp
     Source/UI/MonoSequencerUI.cpp
     Source/UI/ChordSequencerUI.cpp
+    Source/UI/KarvanLook.cpp
+    Source/UI/KarvanDrumUI.cpp
+    Source/UI/KarvanMelodyUI.cpp
     Source/UI/PatternSelector.cpp
     Source/UI/TimelinePanel.cpp)
 

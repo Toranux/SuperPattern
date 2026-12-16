@@ -477,7 +477,7 @@ void Api::registerRackTools()
          });
 
     add ("add_device", "Add a device at the bottom of the rack. Returns it; use its name or number in the other tools.",
-         Obj().add ("type", prop ("string", "Device type, e.g. drum-pattern, melody-pattern, mono-pattern, chord-pattern (see list_device_types)"))
+         Obj().add ("type", prop ("string", "Device type, e.g. drum-pattern, melody-pattern, mono-pattern, chord-pattern, karvan-drum, karvan-melody (see list_device_types)"))
               .add ("name", prop ("string", "Name for the rack (default: the type name and a number)"))
               .add ("settings", prop ("object", "Settings to apply right away (see get_device)")),
          { "type" }, false, [this] (const juce::var& a)
