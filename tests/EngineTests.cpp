@@ -8,6 +8,7 @@
 #include "ChordSequencer.h"
 #include "KarvanDrum.h"
 #include "KarvanMelody.h"
+#include "KarvanPhrases.h"
 #include "KarvanKit.h"
 #include <set>
 #include "SandboxAccess.h"
@@ -1970,18 +1971,28 @@ void testKarvanGenerator()
             for (int i : { 0, 8 }) CHECK (drum[i] == 'D');
             for (int i : { 2, 6, 12 }) CHECK (drum[i] == 'T' || drum[i] == 'S');
         }
-    // Complexity 0 is the plain cycle: a groove of several cycles repeats it without variations.
-    for (auto id : { "ar-saidi", "fa-shesh-hasht", "tr-karsilama" })
+    // Complexity 0: a Groove is the cycle exactly as written, nothing added.
+    for (int st = 0; st < kNumStyles; ++st)
+        for (int seed : { 1, 9 })
+        {
+            const auto d = karvanData (kStyles[st].id, 0, 2, 0.0f, seed);
+            if (d.instruments[0] < 0 || kStyles[st].parts[0] != nullptr) continue;
+            for (int c = 0; c < d.cycles; ++c)
+                CHECK (karvanPart (d, 0, c * d.length, d.length) == juce::String (kStyles[st].skeleton));
+        }
+    // Above it the ornaments grow around the cycle; Persian leaves no beat empty from 50 %.
     {
-        const auto d = karvanData (id, 0, 2, 0.0f);
-        CHECK (karvanPart (d, 0, 0, d.length) == karvanPart (d, 0, d.length, d.length));
+        const auto plain = karvanData ("fa-shesh-hasht", 0, 1, 0.0f);
+        const auto rich  = karvanData ("fa-shesh-hasht", 0, 1, 1.0f);
+        CHECK (karvanPart (plain, 0) == "D...T.D...T.");
+        const auto r = karvanPart (rich, 0);
+        CHECK (r[0] == 'D' && r[4] == 'T' && r[6] == 'D' && r[10] == 'T');      // the cycle stays
+        CHECK (r[2] == 'D' && r[8] == 'D');                                       // a tom after each dum
+        auto hits = [] (const juce::String& x) { int n = 0; for (auto c : x) n += c != '.' ? 1 : 0; return n; };
+        CHECK (hits (r) > hits (karvanPart (plain, 0)) + 3);
     }
-    // Complexity adds ornaments; none at zero (apart from the ka before a dum).
-    auto bare = karvanData ("ar-maqsum", 0, 1, 0.0f);
-    auto busy = karvanData ("ar-maqsum", 0, 1, 1.0f);
-    auto ghosts = [] (const juce::String& s) { int n = 0; for (auto c : s) n += (c == 't' || c == 'k' || c == 'p') ? 1 : 0; return n; };
-    CHECK (ghosts (karvanPart (busy, 0)) > ghosts (karvanPart (bare, 0)) + 2);
-    CHECK (karvanPart (bare, 0).removeCharacters ("k") == juce::String ("D.T...T.D...T...").removeCharacters ("k"));
+    auto ghosts = [] (const juce::String& x) { int n = 0; for (auto c : x) n += (c == 't' || c == 'k' || c == 'p') ? 1 : 0; return n; };
+    CHECK (ghosts (karvanPart (karvanData ("ar-maqsum", 0, 1, 1.0f), 0)) > 2);
 
     // Explicit parts: the Bandari dohol on every dotted beat, claps on 3 and 6.
     auto bandari = karvanData ("fa-bandari");
@@ -2179,11 +2190,13 @@ void testKarvanEditsAndState()
 
 //==============================================================================
 // Karvan Melody
-karvan::mel::PatternData melodyData (const char* style, int section = 0, int cycles = 2, float complexity = 0.5f, int seed = 1)
+karvan::mel::PatternData melodyData (const char* style, int section = 0, int cycles = 2, float complexity = 0.5f, int seed = 1,
+                                     const char* mode = nullptr)
 {
     karvan::mel::PatternData d;
     d.cycles = cycles;
     KarvanMelody::applyStyle (d, karvan::findStyle (style), true);
+    if (mode != nullptr) d.mode = karvan::mel::findMode (mode);
     d.section = section;
     d.cycles = cycles;
     d.complexity = complexity;
@@ -2243,20 +2256,29 @@ void testKarvanMelodyGenerator()
                             CHECK (a.degrees[r][i] >= -21 && a.degrees[r][i] <= 35);
                             CHECK (a.events[r][i] == b.events[r][i] && a.degrees[r][i] == b.degrees[r][i]);
                         }
-                    if (section == (int) karvan::Section::Groove)
+                    if (section == (int) karvan::Section::Groove && ! (songModel (karvan::kStyles[s].id) != nullptr && phraseModel (kModes[a.mode].id) != nullptr))
                     {
-                        // The melody answers home: its last note is the mode's stop note, held to the end.
+                        // The melody answers home: its last note is the mode's stop note (the learned
+                        // final where the mode has a model), held to the end. Song styles end a loop on
+                        // a measured block end instead.
                         int last = -1;
                         for (int i = 0; i < a.totalSteps(); ++i) if (isOnset (a.events[0][i])) last = i;
                         CHECK (last >= 0);
-                        if (last >= 0) CHECK (a.degrees[0][last] == kModes[a.mode].ist);
+                        const auto& md = kModes[a.mode];
+                        const auto* learned = phraseModel (md.id);
+                        if (last >= 0 && learned == nullptr) CHECK (a.degrees[0][last] == md.ist);
+                        if (last >= 0 && learned != nullptr)
+                        {
+                            const int dg = a.degrees[0][last], idx = ((dg % md.count) + md.count) % md.count;
+                            CHECK (juce::roundToInt (md.cents[idx]) == learned->home % 1200);
+                        }
                         for (int i = last + 1; i < a.totalSteps(); ++i) CHECK (a.events[0][i] == '-');
                     }
                 }
 
     // A Persian style gets a Persian mode and the tar; an Indian tala a raga and a drone.
     auto persian = melodyData ("fa-chaharmezrab");
-    CHECK (juce::String (kModes[persian.mode].id) == "shur" && juce::String (kInstruments[persian.instruments[0]].id) == "tar");
+    CHECK (kModes[persian.mode].region == 0 && juce::String (kInstruments[persian.instruments[0]].id) == "tar");
     auto indian = melodyData ("in-teentaal");
     CHECK (kModes[indian.mode].region == 9 && kInstruments[indian.instruments[3]].drone);
     // The drone holds Pa and Sa: long notes, nothing in between.
@@ -2276,6 +2298,197 @@ void testKarvanMelodyGenerator()
     auto intro = melodyData ("fa-shesh-hasht", (int) karvan::Section::Intro, 2);
     for (int i = 0; i < 12; ++i) CHECK (! isOnset (intro.events[0][i]));
     CHECK (! intro.isEmpty());
+}
+
+void testKarvanLearnedPhrases()
+{
+    using namespace karvan::mel;
+    // The modes MelodyLab measured have a learned model (Persian radif, Turkish makam, Andalusian tab',
+    // Hindustani raga), in Karvan's frame: its notes are the mode's degrees. The others have none.
+    const juce::StringArray measured { "hicaz", "hicazkar", "huseyni", "karcigar", "kurdi", "muhayyer", "nihavend", "tr-rast",
+                                       "tr-saba", "ussak", "ma-hijaz", "rasd", "raml-maya", "yaman", "bhairav", "khamaj", "todi",
+                                       "marwa", "bhupali", "malkauns", "desh", "mohanam" };
+    for (int m = 0; m < kNumModes; ++m)
+    {
+        const auto* model = phraseModel (kModes[m].id);
+        CHECK ((model != nullptr) == (kModes[m].region == 0 || measured.contains (kModes[m].id)));
+        if (model == nullptr) continue;
+        for (int c : model->degrees)
+        {
+            bool found = false;
+            for (int i = 0; i < kModes[m].count; ++i) found = found || juce::roundToInt (kModes[m].cents[i]) == c;
+            CHECK (found);
+        }
+    }
+    CHECK (phraseModel ("bayati") == nullptr && phraseModel ("kalyani") == nullptr);
+    // Saba's fourth is where the makam data plays it (430), and the model keeps it.
+    CHECK (juce::roundToInt (kModes[findMode ("tr-saba")].cents[3]) == 430 && phraseModel ("tr-saba")->hasDegree (430));
+
+    // A silence after each phrase but the last (measured): rests inside the lead, none after the last note.
+    int silent = 0;
+    for (int seed = 1; seed <= 20; ++seed)
+    {
+        auto d = melodyData ("fa-chaharmezrab", 0, 4, 0.5f, seed, "shur");
+        CHECK (phraseModel ("shur") != nullptr && ! phraseModel ("shur")->phraseRests.empty());
+        int first = -1, last = -1;
+        for (int i = 0; i < d.totalSteps(); ++i) if (isOnset (d.events[0][i])) { if (first < 0) first = i; last = i; }
+        for (int i = first; i < last; ++i) silent += d.events[0][i] == '.' ? 1 : 0;
+        for (int i = last + 1; i < d.totalSteps(); ++i) CHECK (d.events[0][i] == '-');
+    }
+    CHECK (silent > 0);
+
+    // Shur moves like the radif: mostly steps, few leaps (data: steps 72-83%, leaps 8-14%).
+    int steps = 0, leaps = 0, moves = 0;
+    for (const char* style : { "fa-chaharmezrab", "fa-pishdaramad", "fa-zarbi-24" })
+        for (int seed = 1; seed <= 30; ++seed)
+        {
+            auto d = melodyData (style, 0, 4, 0.5f, seed, "shur");
+            CHECK (juce::String (kModes[d.mode].id) == "shur");
+            double before = -1000;
+            for (int i = 0; i < d.totalSteps(); ++i)
+                if (isOnset (d.events[0][i]))
+                {
+                    const auto& md = kModes[d.mode];
+                    const int dg = d.degrees[0][i], oct = dg >= 0 ? dg / md.count : -((-dg + md.count - 1) / md.count);
+                    const double cents = oct * 1200.0 + (double) md.cents[dg - oct * md.count];
+                    if (before > -1000)
+                    {
+                        const double move = std::abs (cents - before);
+                        ++moves;
+                        if (move > 0 && move <= 250) ++steps;
+                        if (move > 250) ++leaps;
+                    }
+                    before = cents;
+                }
+        }
+    CHECK (moves > 500);
+    CHECK (steps * 100 > moves * 60 && leaps * 100 < moves * 20);
+
+    // 6/8 phrases lie on the songs' bar rhythms: onsets only on eighths.
+    auto six = melodyData ("fa-chaharmezrab", 0, 4, 0.5f, 7);
+    for (int i = 0; i < six.totalSteps(); ++i)
+        if (isOnset (six.events[0][i])) CHECK (i % 2 == 0);
+
+    // Each style brings the mode learned for it (Baba Karam: Homayun, Gilaki: Dashti), even in one group.
+    CHECK (juce::String (kModes[melodyData ("fa-babakaram").mode].id) == "homayun");
+    CHECK (juce::String (kModes[melodyData ("no-gilaki").mode].id) == "dashti");
+    CHECK (! KarvanMelody::sameTradition (karvan::findStyle ("fa-babakaram"), karvan::findStyle ("fa-pop-68")));
+    // Reng has its own bars (learned from the radif, on sixteenths): some onsets fall between the eighths.
+    CHECK (styleModel ("fa-reng") != nullptr && ! styleModel ("fa-reng")->rhythm.empty());
+    int between = 0;
+    for (int seed = 1; seed <= 10; ++seed)
+    {
+        auto reng = melodyData ("fa-reng", 0, 4, 0.5f, seed);
+        for (int i = 0; i < reng.totalSteps(); ++i) between += isOnset (reng.events[0][i]) && i % 2 == 1 ? 1 : 0;
+    }
+    CHECK (between > 0);
+}
+
+void testKarvanMovingDegree()
+{
+    using namespace karvan::mel;
+    // Hijaz's sixth is 850 going up and 800 coming down; the next note decides.
+    karvan::mel::PatternData d;
+    d.mode = findMode ("hijaz");
+    d.instruments[0] = findInstrument ("oud");
+    d.length = 8;
+    d.cycles = 1;
+    Setup s;
+    s.key = 7;
+    s.humanize = 0.0f;
+    auto sixth = [&] (int next)
+    {
+        d.events[0][0] = 'N'; d.degrees[0][0] = 5;
+        d.events[0][4] = 'N'; d.degrees[0][4] = next;
+        const auto notes = KarvanMelody::stepNotes (d, s, 0, 0, 0.001);
+        for (int i = 0; i < notes.count; ++i)
+            if (notes.hits[(size_t) i].pitch >= 0) return notes.hits[(size_t) i].pitch;
+        return -1;
+    };
+    const int up = sixth (6), down = sixth (4);
+    CHECK (up == down + 1);   // 850 rounds up to the next key with a -50 bend; 800 sits on its key
+    CHECK (kModes[findMode ("hijaz")].moving == 5 && kModes[findMode ("shur")].moving < 0);
+}
+
+void testKarvanSongLead()
+{
+    using namespace karvan::mel;
+    // Dance and song styles are the song kind: rhythm and form from their group, moves from their scale.
+    const auto* style = styleModel ("fa-babakaram");
+    const auto* song = songModel ("fa-babakaram");
+    CHECK (style != nullptr && style->song && style->group == "Baba Karam" && style->pitch == "Baba Karam");
+    CHECK (song != nullptr && song->grid == 6 && ! song->barCells.empty() && ! song->steps.empty() && song->chromaticLower > 0.1f);
+    CHECK (styleModel ("fa-pop-68") != nullptr && styleModel ("fa-pop-68")->pitch == "6/8 dance / phrygian");
+    CHECK (songModel ("fa-reng") == nullptr && songModel ("fa-chaharmezrab") == nullptr && songModel ("ar-maqsum") == nullptr);
+
+    // Baba Karam: dense motif bars (a bar = 4 dotted quarters = 24 sixteenths), each bar's motif often
+    // coming back in the next, and the chromatic lower neighbour now and then.
+    int notes = 0, bars = 0, repeats = 0, chromatic = 0;
+    for (int seed = 1; seed <= 40; ++seed)
+    {
+        auto d = melodyData ("fa-babakaram", 0, 2, 0.5f, seed);
+        CHECK (juce::String (kModes[d.mode].id) == "homayun" && d.totalSteps() == 48);
+        std::vector<std::vector<int>> motifs (2);
+        for (int i = 0; i < d.totalSteps(); ++i)
+            if (isOnset (d.events[0][i]))
+            {
+                ++notes;
+                motifs[(size_t) (i / 24)].push_back (d.degrees[0][i]);
+                if (d.ornaments[0][i] == 'l') ++chromatic;
+            }
+        bars += 2;
+        // The second bar starts like the first (exact, same start, small change), or moves on.
+        const auto& a = motifs[0];
+        const auto& b = motifs[1];
+        int same = 0;
+        for (size_t k = 0; k < juce::jmin (a.size(), b.size()); ++k) same += a[k] == b[k] ? 1 : 0;
+        repeats += same * 2 >= (int) juce::jmin (a.size(), b.size()) && ! a.empty() ? 1 : 0;
+    }
+    CHECK (notes >= bars * 5);
+    CHECK (repeats >= 4);
+    CHECK (chromatic > 0);
+
+    // A chromatic note plays a semitone under the degree above: in Homayun on G, F# under G.
+    {
+        Rig r;
+        auto& k = *static_cast<KarvanMelody*> (r.proc.addDevice (KarvanMelody::typeID));
+        k.humanize = 0.0f;
+        k.key = 7;
+        auto d = melodyData ("fa-babakaram");
+        for (int p = 0; p < kParts; ++p) for (int i = 0; i < karvan::kMaxSteps; ++i) { d.events[p][i] = '.'; d.ornaments[p][i] = '.'; }
+        d.instruments[0] = findInstrument ("tar");
+        d.cycles = 1;
+        d.events[0][0] = 'N'; d.degrees[0][0] = -1; d.ornaments[0][0] = 'l';
+        k.restore (0, d);
+        r.head.playing = true;
+        auto ev = r.run (1.0);
+        CHECK (noteOns (ev, 66, 1).size() == 1);
+    }
+
+    // Every song style writes a lead in every cycle count, inside the songs' range.
+    for (int s = 0; s < karvan::kNumStyles; ++s)
+    {
+        const auto* sm = songModel (karvan::kStyles[s].id);
+        if (sm == nullptr) continue;
+        for (int cycles : { 1, 2, 4 })
+        {
+            auto p = melodyData (karvan::kStyles[s].id, 0, cycles, 0.5f, 5);
+            const auto& md = kModes[p.mode];
+            int onsets = 0;
+            for (int i = 0; i < p.totalSteps(); ++i)
+                if (isOnset (p.events[0][i]))
+                {
+                    ++onsets;
+                    const int dg = p.degrees[0][i], oct = dg >= 0 ? dg / md.count : -((-dg + md.count - 1) / md.count);
+                    const int cents = oct * 1200 + juce::roundToInt (md.cents[dg - oct * md.count]);
+                    CHECK (cents >= sm->rangeLo - 1200 && cents <= sm->rangeHi + 1200);
+                }
+            CHECK (onsets > 0);
+        }
+    }
+
+    // Motrebi is gone; its projects open in Zarbi 2/4.
+    CHECK (karvan::findStyle ("fa-motrebi") == karvan::findStyle ("fa-zarbi-24"));
 }
 
 void testKarvanMelodyPlays()
@@ -2457,6 +2670,23 @@ json
     s.notes[(size_t) tombak][(size_t) kRoll].fill (-1);
     CHECK (KarvanDrum::strokeNotes (r, s, 0, 0, 0.002).count > 4);            // no recorded riz: single strokes
 
+    // A sound without a note plays the closest one the kit has: peleng and eshare -> bak, bak -> tom.
+    {
+        auto e = s;
+        for (auto& sound : e.notes[(size_t) tombak]) sound.fill (-1);
+        e.notes[(size_t) tombak][0][0] = 36;
+        e.notes[(size_t) tombak][1][0] = 40;
+        auto q = p;
+        std::memcpy (q.strokes[0], "PSKT........", 12);
+        for (int i = 0; i < 4; ++i)
+        {
+            const auto h = KarvanDrum::strokeNotes (q, e, 0, i, 0.002);
+            CHECK (h.count == 1 && h.hits[0].pitch == 40);
+        }
+        e.notes[(size_t) tombak][1][0] = -1;
+        CHECK (KarvanDrum::strokeNotes (q, e, 0, 0, 0.002).hits[0].pitch == 36);
+    }
+
     // Kit files keep every sound, alternates included.
     const auto json = kitToJson (k.kit(), "Mine");
     {
@@ -2527,6 +2757,9 @@ int main()
     testKarvanKits();
     testKarvanMelodyCatalogue();
     testKarvanMelodyGenerator();
+    testKarvanLearnedPhrases();
+    testKarvanSongLead();
+    testKarvanMovingDegree();
     testKarvanMelodyPlays();
     testKarvanMelodyState();
     testTimelineArrangement();

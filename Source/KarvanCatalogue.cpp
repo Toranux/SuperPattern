@@ -190,8 +190,6 @@ const Style kStyles[] = {
       "The Tehrani 6/8 of parties and weddings: the 'six-eight' itself, with finger snaps" },
     { "fa-babakaram", "Baba Karam", Persian, 1, "6/8 (2 bars)", R16, "6+6+6+6", "D.....T...T.D...T...T...", { "tombak", "", "dayereh", "", "beshkan" }, {}, 80, 105, 0.05f,
       "The swaggering dance of the Tehran luti: slow, heavy, with a lilt" },
-    { "fa-motrebi", "Motrebi 2/4", Persian, 1, "2/4", R16, "4+4", "D.TkD.T.", { "tombak", "", "dayereh", "zang", "claps" }, {}, 110, 150, 0.0f,
-      "The happy 2/4 of the motreb street and theatre musicians (ruhozi)" },
     { "fa-pop-68", "Persian Pop 6/8", Persian, 1, "6/8", R16, "6+6", "D..kT.D..kT.", { "tombak", "", "dayereh", "", "claps" }, {}, 110, 140, 0.0f,
       "Los Angeles and Tehran pop in six-eight" },
     { "fa-pop-44", "Persian Pop 4/4", Persian, 1, "4/4", R16, "4+4+4+4", "D..T..T.D...T...", { "tombak", "", "dayereh", "", "claps" }, {}, 100, 128, 0.0f,
@@ -513,7 +511,7 @@ const Style kStyles[] = {
 const int kNumStyles = (int) (sizeof (kStyles) / sizeof (kStyles[0]));
 
 const char* const kStartStyles[kPatterns] = {
-    "fa-shesh-hasht", "fa-babakaram", "fa-bandari", "fa-chaharmezrab", "ku-daf-zikr", "ku-halparke", "fa-motrebi", "fa-reng",
+    "fa-shesh-hasht", "fa-babakaram", "fa-bandari", "fa-chaharmezrab", "ku-daf-zikr", "ku-halparke", "fa-pop-68", "fa-reng",
     "ar-maqsum", "ar-baladi", "ar-saidi", "ar-malfuf", "ar-samai-thaqil", "kh-khaliji", "ar-ayyub", "ma-gnawa",
     "tr-karsilama", "tr-ciftetelli", "tr-aksak", "ba-ruchenitsa", "ba-kopanitsa", "ba-cocek", "gr-kalamatianos", "gr-zeibekiko",
     "in-teentaal", "in-keherwa", "in-dadra", "in-rupak", "in-bhangra", "af-attan", "uz-lazgi", "mo-trap" };

@@ -158,7 +158,7 @@ FieldList generatorFields (PatternData& d)
      .addChoice ("section", d.section, sectionNames, kSectionHelp)
      .addOneOf ("cycles", d.cycles, { 1, 2, 4 }, "How many times the cycle is written out (later cycles are varied). "
                                                  "Long cycles allow fewer: length x cycles is at most 64 steps")
-     .addFloat ("complexity", d.complexity, 0.0, 1.0, "How busy the generator plays: ornaments, slaps, rolls, longer fills (0 = the bare cycle)")
+     .addFloat ("complexity", d.complexity, 0.0, 1.0, "0 = the cycle exactly as written. Higher adds the tradition's ornaments (ghost strokes, the ka before a dum, slaps, rolls; Persian: every beat played from 0.5, then the steps in between) and longer fills")
      .addInt ("seed", d.seed, 0, 99999999, "The generator's random seed: the same settings and seed always give the same pattern");
     return f;
 }
@@ -170,9 +170,9 @@ FieldList KarvanDrum::settingsFields()
     auto f = Device::settingsFields();
     f.addBool ("muted", muted, "Mute: silent, the transport keeps running")
      .addInt ("velocity", velocity, 1, 127, "Velocity of a normal dum (other sounds and ghost notes are softer)")
-     .addFloat ("accent", accent, 0.0, 1.0, "How much the first step of each beat group and of the cycle stands out")
+     .addFloat ("accent", accent, 0.0, 1.0, "How much the first step of each beat group and of the cycle stands out (0 = every stroke as written, the default)")
      .addFloat ("ornaments", ornaments, 0.0, 1.0, "How many ghost notes (small letters) play: 0 = only the main strokes, 1 = all")
-     .addFloat ("humanize", humanize, 0.0, 1.0, "Small changes of timing and velocity, the same on every pass")
+     .addFloat ("humanize", humanize, 0.0, 1.0, "Small changes of timing and velocity, the same on every pass (0 = exactly as written, the default)")
      .addInt ("roll", roll, 4, 16, "Roll speed: strokes per beat (8 = 32nd notes)")
      .addBool ("splitChannels", splitChannels, "Each part on its own MIDI channel: drum = channel, bass = channel + 1, frame + 2, metal + 3, hands + 4")
      .addCustom ("levels", Obj().add ("type", "object").add ("description", "Volume of each part, 0-1: {\"drum\": 1, \"metal\": 0.6}"),

@@ -15,7 +15,11 @@ float noise (long long step, int i)
 
 int findStyle (const juce::String& idOrName)
 {
-    const auto s = idOrName.trim();
+    // Styles taken out since, with the one their projects open in.
+    static const std::pair<const char*, const char*> retired[] = { { "fa-motrebi", "fa-zarbi-24" } };
+    auto s = idOrName.trim();
+    for (auto& [old, now] : retired)
+        if (s.equalsIgnoreCase (old)) s = now;
     for (int i = 0; i < kNumStyles; ++i)
         if (s.equalsIgnoreCase (kStyles[i].id) || s.equalsIgnoreCase (kStyles[i].name))
             return i;

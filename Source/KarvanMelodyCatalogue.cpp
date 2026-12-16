@@ -4,6 +4,7 @@
 // Modes are in cents above the tonic. Persian koron, Arabic half-flats and Turkish commas are given
 // as the usual approximations (koron / half-flat = 50 cents; Turkish values after Arel-Ezgi-Uzdilek).
 #include "KarvanMelody.h"
+#include "KarvanPhrases.h"
 
 namespace sp::karvan::mel
 {
@@ -19,19 +20,19 @@ const Mode kModes[] = {
     // ---- Persian dastgah and avaz (tonic G on the tar: Shur G, Homayun G, Segah E-koron, Chahargah C, Mahur C ...)
     { "shur",         "Shur",            Persian, "Dastgah",          { 0, 150, 300, 500, 700, 800, 1000 }, 7, 0, 0, Middle, 0, 0,
       "The mother of Persian modes: a koron second, intimate, around the tonic" },
-    { "abuata",       "Abu-Ata",         Persian, "Avaz of Shur",     { 0, 150, 300, 500, 700, 800, 1000 }, 7, 3, 1, Middle, 0, 0,
-      "Folk-like, leaning on the fourth and stopping on the koron second" },
+    { "abuata",       "Abu-Ata",         Persian, "Avaz of Shur",     { 0, 150, 300, 500, 700, 800, 1000 }, 7, 2, 1, Middle, 0, 0,
+      "Folk-like, leaning on the third and stopping on the koron second" },
     { "bayat-tork",   "Bayat-e Tork",    Persian, "Avaz of Shur",     { 0, 150, 300, 500, 700, 800, 1000 }, 7, 2, 2, Up, 0, 0,
       "Bright, centred on the third" },
-    { "afshari",      "Afshari",         Persian, "Avaz of Shur",     { 0, 150, 300, 500, 700, 800, 1000 }, 7, 3, 2, Middle, 0, 0,
-      "Sorrowful, leaning on the fourth" },
-    { "dashti",       "Dashti",          Persian, "Avaz of Shur",     { 0, 150, 300, 500, 700, 800, 1000 }, 7, 4, 1, Down, 0, 0,
-      "The pastoral song of the plains: high on the fifth, ending on the koron second" },
+    { "afshari",      "Afshari",         Persian, "Avaz of Shur",     { 0, 150, 300, 500, 700, 800, 1000 }, 7, 3, 3, Middle, 0, 0,
+      "Sorrowful, leaning on and resting on the fourth" },
+    { "dashti",       "Dashti",          Persian, "Avaz of Shur",     { 0, 150, 300, 500, 700, 800, 1000 }, 7, 4, 4, Down, 0, 0,
+      "The pastoral song of the plains: high on the fifth, its phrases rest there; the end falls to the koron second" },
     { "homayun",      "Homayun",         Persian, "Dastgah",          { 0, 150, 400, 500, 700, 800, 1000 }, 7, 3, 0, Middle, 0, 0,
       "Majestic, with an augmented second" },
-    { "esfahan",      "Bayat-e Esfahan", Persian, "Avaz of Homayun",  { 0, 200, 300, 500, 700, 850, 1000 }, 7, 2, 0, Middle, 0, 0,
-      "Tender minor with a koron sixth" },
-    { "segah",        "Segah",           Persian, "Dastgah",          { 0, 150, 350, 550, 700, 850, 1050 }, 7, 0, 0, Middle, 0, 0,
+    { "esfahan",      "Bayat-e Esfahan", Persian, "Avaz of Homayun",  { 0, 200, 300, 500, 700, 850, 1100 }, 7, 2, 0, Middle, 0, 0,
+      "Tender minor with a koron sixth and a raised seventh" },
+    { "segah",        "Segah",           Persian, "Dastgah",          { 0, 150, 350, 500, 700, 850, 1050 }, 7, 0, 0, Middle, 0, 0,
       "Tonic on a koron note: meditative" },
     { "chahargah",    "Chahargah",       Persian, "Dastgah",          { 0, 150, 400, 500, 700, 850, 1100 }, 7, 4, 0, Up, 0, 0,
       "Grand and heroic, two augmented seconds" },
@@ -46,7 +47,7 @@ const Mode kModes[] = {
     { "rast",         "Rast",            Arabic, "Maqam",   { 0, 200, 350, 500, 700, 900, 1050 }, 7, 4, 0, Up, 0, 0, "The 'straight' maqam, with half-flat third and seventh" },
     { "bayati",       "Bayati",          Arabic, "Maqam",   { 0, 150, 300, 500, 700, 800, 1000 }, 7, 3, 0, Middle, 0, 0, "The most sung maqam: a half-flat second" },
     { "sikah",        "Sikah",           Arabic, "Maqam",   { 0, 150, 350, 550, 700, 850, 1050 }, 7, 2, 0, Middle, 0, 0, "Tonic on a half-flat note" },
-    { "hijaz",        "Hijaz",           Arabic, "Maqam",   { 0, 100, 400, 500, 700, 800, 1000 }, 7, 3, 0, Middle, 0, 0, "The augmented second of the call to prayer" },
+    { "hijaz",        "Hijaz",           Arabic, "Maqam",   { 0, 100, 400, 500, 700, 800, 1000 }, 7, 3, 0, Middle, 0, 0, "The augmented second of the call to prayer", 5, 850, 800 },
     { "saba",         "Saba",            Arabic, "Maqam",   { 0, 150, 300, 400, 700, 800, 1000 }, 7, 2, 0, Middle, 0, 0, "Sad and yearning, a diminished fourth" },
     { "nahawand",     "Nahawand",        Arabic, "Maqam",   { 0, 200, 300, 500, 700, 800, 1100 }, 7, 4, 0, Up, 0, 0, "Minor with a raised seventh" },
     { "ajam",         "Ajam",            Arabic, "Maqam",   { 0, 200, 400, 500, 700, 900, 1100 }, 7, 4, 0, Up, 0, 0, "Major" },
@@ -60,7 +61,7 @@ const Mode kModes[] = {
     { "ma-hijaz",     "Hijaz (Maghreb)", Maghreb, "Tab'",   { 0, 100, 400, 500, 700, 800, 1000 }, 7, 3, 0, Middle, 0, 0, "Hijaz as played in North Africa" },
     { "gnawa",        "Gnawa pentatonic", Maghreb, "Scale", { 0, 300, 500, 700, 1000 }, 5, 2, 0, Down, 0, 0, "The five notes of the guembri" },
     { "raml-maya",    "Raml al-Maya",    Maghreb, "Tab'",   { 0, 200, 300, 500, 700, 900, 1000 }, 7, 4, 0, Middle, 0, 0, "Andalusian nuba, minor with a major sixth" },
-    { "rasd",         "Rasd",            Maghreb, "Tab'",   { 0, 200, 400, 500, 700, 900, 1000 }, 7, 4, 0, Up, 0, 0, "Andalusian nuba, major with a flat seventh" },
+    { "rasd",         "Rasd",            Maghreb, "Tab'",   { 0, 200, 400, 500, 700, 900, 1000 }, 7, 4, 0, Up, 0, 0, "Andalusian nuba, major with a flat seventh", 6, 1100, 1000 },
     { "ma-sika",      "Sika (Maghreb)",  Maghreb, "Tab'",   { 0, 150, 350, 550, 700, 850, 1050 }, 7, 2, 0, Middle, 0, 0, "Sika as played in North Africa" },
 
     // ---- Turkish makams
@@ -68,11 +69,11 @@ const Mode kModes[] = {
     { "ussak",        "Ussak",           Turkish, "Makam",  { 0, 165, 294, 498, 702, 792, 996 }, 7, 3, 0, Middle, 0, 0, "Around the fourth, a comma-flat second" },
     { "huseyni",      "Huseyni",         Turkish, "Makam",  { 0, 165, 294, 498, 702, 884, 996 }, 7, 4, 0, Down, 0, 0, "Starts on the fifth and comes down" },
     { "muhayyer",     "Muhayyer",        Turkish, "Makam",  { 0, 165, 294, 498, 702, 884, 996 }, 7, 7, 0, Down, 0, 0, "Huseyni from the octave down" },
-    { "hicaz",        "Hicaz",           Turkish, "Makam",  { 0, 114, 384, 498, 702, 792, 996 }, 7, 3, 0, Middle, 0, 0, "The Turkish hijaz" },
-    { "hicazkar",     "Hicazkar",        Turkish, "Makam",  { 0, 114, 384, 498, 702, 792, 1086 }, 7, 4, 0, Middle, 0, 0, "Two augmented seconds" },
-    { "nihavend",     "Nihavend",        Turkish, "Makam",  { 0, 204, 294, 498, 702, 792, 1086 }, 7, 4, 0, Up, 0, 0, "Minor, the Roma favourite" },
+    { "hicaz",        "Hicaz",           Turkish, "Makam",  { 0, 114, 384, 498, 702, 792, 996 }, 7, 3, 0, Middle, 0, 0, "The Turkish hijaz", 5, 883, 792 },
+    { "hicazkar",     "Hicazkar",        Turkish, "Makam",  { 0, 114, 384, 498, 702, 792, 1086 }, 7, 4, 0, Middle, 0, 0, "Two augmented seconds", 6, 1086, 996 },
+    { "nihavend",     "Nihavend",        Turkish, "Makam",  { 0, 204, 294, 498, 702, 792, 1086 }, 7, 4, 0, Up, 0, 0, "Minor, the Roma favourite", 6, 1086, 996 },
     { "kurdi",        "Kurdi",           Turkish, "Makam",  { 0, 90, 294, 498, 702, 792, 996 }, 7, 3, 0, Middle, 0, 0, "Minor with a flat second" },
-    { "tr-saba",      "Saba (makam)",    Turkish, "Makam",  { 0, 165, 294, 384, 702, 792, 996 }, 7, 2, 0, Middle, 0, 0, "Sad, a diminished fourth" },
+    { "tr-saba",      "Saba (makam)",    Turkish, "Makam",  { 0, 165, 294, 430, 702, 792, 996 }, 7, 2, 0, Middle, 0, 0, "Sad, a diminished fourth" },
     { "karcigar",     "Karcigar",        Turkish, "Makam",  { 0, 165, 294, 498, 612, 906, 996 }, 7, 3, 0, Middle, 0, 0, "Ussak below, hicaz from the fourth" },
 
     // ---- Balkan
@@ -113,14 +114,14 @@ const Mode kModes[] = {
     { "bhairav",      "Bhairav",         Indian, "Raga",    { 0, 100, 400, 500, 700, 800, 1100 }, 7, 5, 0, Middle, 0, 0, "Dawn raga, flat second and sixth" },
     { "bhairavi",     "Bhairavi",        Indian, "Raga",    { 0, 100, 300, 500, 700, 800, 1000 }, 7, 3, 0, Middle, 0, 0, "All flat: devotion, the closing raga" },
     { "kafi",         "Kafi",            Indian, "Raga",    { 0, 200, 300, 500, 700, 900, 1000 }, 7, 4, 0, Middle, 0, 0, "Spring and folk songs" },
-    { "khamaj",       "Khamaj",          Indian, "Raga",    { 0, 200, 400, 500, 700, 900, 1000 }, 7, 2, 0, Middle, 0x02, 0, "Light classical, no Re going up" },
+    { "khamaj",       "Khamaj",          Indian, "Raga",    { 0, 200, 400, 500, 700, 900, 1000 }, 7, 2, 0, Middle, 0x02, 0, "Light classical, no Re going up", 6, 1100, 1000 },
     { "asavari",      "Asavari",         Indian, "Raga",    { 0, 200, 300, 500, 700, 800, 1000 }, 7, 5, 0, Down, 0x44, 0, "Morning raga, no Ga and Ni going up" },
     { "todi",         "Todi",            Indian, "Raga",    { 0, 100, 300, 600, 700, 800, 1100 }, 7, 5, 0, Middle, 0, 0, "Late morning, serious" },
     { "marwa",        "Marwa",           Indian, "Raga",    { 0, 100, 400, 600, 900, 1100 }, 6, 1, 0, Middle, 0, 0, "Sunset, without Pa" },
     { "bhupali",      "Bhupali",         Indian, "Raga",    { 0, 200, 400, 700, 900 }, 5, 2, 0, Up, 0, 0, "Pentatonic major, evening" },
     { "malkauns",     "Malkauns",        Indian, "Raga",    { 0, 300, 500, 800, 1000 }, 5, 2, 0, Down, 0, 0, "Pentatonic, deep night" },
     { "durga",        "Durga",           Indian, "Raga",    { 0, 200, 500, 700, 900 }, 5, 2, 0, Middle, 0, 0, "Pentatonic, joyful" },
-    { "desh",         "Desh",            Indian, "Raga",    { 0, 200, 400, 500, 700, 900, 1000 }, 7, 1, 0, Middle, 0x24, 0, "Monsoon, no Ga and Dha going up" },
+    { "desh",         "Desh",            Indian, "Raga",    { 0, 200, 400, 500, 700, 900, 1000 }, 7, 1, 0, Middle, 0x24, 0, "Monsoon, no Ga and Dha going up", 6, 1100, 1000 },
     { "kalyani",      "Kalyani",         Indian, "Raga (Carnatic)", { 0, 200, 400, 600, 700, 900, 1100 }, 7, 2, 0, Up, 0, 0, "The Carnatic Yaman" },
     { "mohanam",      "Mohanam",         Indian, "Raga (Carnatic)", { 0, 200, 400, 700, 900 }, 5, 2, 0, Up, 0, 0, "Pentatonic major" },
     { "shankarabharanam", "Shankarabharanam", Indian, "Raga (Carnatic)", { 0, 200, 400, 500, 700, 900, 1100 }, 7, 4, 0, Up, 0, 0, "The Carnatic major" },
@@ -256,6 +257,9 @@ Defaults defaultsFor (int style)
         {
             Defaults d;
             d.mode = juce::jmax (0, findMode (e.mode));
+            // The mode MelodyLab learned for this very style wins over its group's.
+            if (const auto* learned = styleModel (st.id); learned != nullptr && findMode (learned->mode) >= 0)
+                d.mode = findMode (learned->mode);
             for (int r = 0; r < kParts; ++r)
                 d.instruments[r] = e.instruments[r][0] != 0 ? findInstrument (e.instruments[r]) : -1;
             return d;

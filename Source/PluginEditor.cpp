@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "Control/ControlServer.h"
+#include "KarvanPhrases.h"
 
 using namespace sp::ui;
 
@@ -298,6 +299,13 @@ void SuperPatternEditor::showSettingsMenu()
                true, sp::control::Server::isEnabled(),
                [] { sp::control::Server::setEnabled (! sp::control::Server::isEnabled()); });
    #endif
+    m.addSeparator();
+    m.addItem (utf8 ("About and credits\xe2\x80\xa6"), []
+    {
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon,
+                                                "SuperPattern " + juce::String (JucePlugin_VersionString),
+                                                "By Toranux. Open source (GNU AGPL v3).\n\n" + juce::String (sp::karvan::mel::kLearnedFrom));
+    });
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (settingsBtn));
 }
 

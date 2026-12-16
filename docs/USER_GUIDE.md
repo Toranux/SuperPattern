@@ -509,7 +509,7 @@ Value lanes on the Chord track: MIDI volume, gate, velocity, strum, swing, human
 | Region | Group | Styles |
 |---|---|---|
 | Persian | Classical | Chaharmezrab (6/8), Reng (6/8), Zarbi 2/4 (2/4), Pish-daramad (4/4), Zarbi 7/8 (7/8 (3+2+2)), Zarbi 5/8 (5/8 (2+3)), Tasnif 6/8 (slow) (6/8) |
-| Persian | Tehrani & Pop | Shesh-o-Hasht (6/8), Baba Karam (6/8 (2 bars)), Motrebi 2/4 (2/4), Persian Pop 6/8 (6/8), Persian Pop 4/4 (4/4) |
+| Persian | Tehrani & Pop | Shesh-o-Hasht (6/8), Baba Karam (6/8 (2 bars)), Persian Pop 6/8 (6/8), Persian Pop 4/4 (4/4) |
 | Persian | Bandari & South | Bandari (6/8), Bandari 2/4 (2/4), Leva (12/8), Bushehri Dammam (4/4) |
 | Persian | Kurdish | Halparke (Garyan) (2/4), Se Pey (3/4), Chapi (2/4), Kurdish 7/8 (7/8 (2+2+3)), Daf Zikr (4/4), Daf 6/8 (6/8) |
 | Persian | Lori & Bakhtiari | Dastmal-bazi (6/8), Chub-bazi (2/4), Sangin Sama (6/8), Se-pa (3/4) |
@@ -547,14 +547,14 @@ Value lanes on the Chord track: MIDI volume, gate, velocity, strum, swing, human
 
 | Control | Description |
 |---|---|
-| **Groove** | The rhythm with light ornaments; every second cycle is varied. |
+| **Groove** | The rhythm; at complexity 0 exactly as written, above it with the tradition's ornaments (every second cycle varied). |
 | **Variation** | Busier: more ornaments, slaps and short rolls. |
 | **Fill** | The last cycle ends in a fill, the way the tradition does it. |
 | **Break** | The bare cycle on the drum, the others stop after one stroke; a pickup leads back. |
 | **Intro** | Percussion first, the drums come in for the last cycle. |
 | **Ending** | Everyone stops together on one stroke. |
-| **CYCLES 1 / 2 / 4** | How many times the cycle is written out (later cycles are varied). A long cycle allows fewer (at most 64 steps). |
-| **COMPLEXITY** | How busy the generator plays: ornaments, slaps, rolls, longer fills. 0 = the bare cycle. |
+| **CYCLES 1 / 2 / 4** | How many times the cycle is written out. A long cycle allows fewer (at most 64 steps). |
+| **COMPLEXITY** | 0 = the bare cycle, exactly as written. Higher fills it with ornaments: ghost strokes, the ka before a dum, slaps, rolls, longer fills. In Persian styles no beat stays empty from 50 % (a tom after each dum, bak on the others), and the steps in between fill with bak, the other hand and pelengs. |
 | **PLAYERS** | **Full**, **Drums** (drum + bass drum) or **Percussion** (frame drum, metal, hands). Each part also has its own on / off button. |
 
 Changing the style, section, cycles or complexity writes the pattern again (your hand edits are replaced), so edit strokes last. **Generate** writes it again with a new variation.
@@ -613,7 +613,7 @@ Karvan Drum sends MIDI notes; your sampler decides what they sound like. The **k
 
 - Each sound of the pattern's instruments has a box with its note (middle C = C3). Type **several notes** (`D3 D#3`) and they are played in turn, like *tom1* and *tom2*; leave it **empty** for none. Click the sound's name to hear it.
 - **Import MPC program…** reads an MPC program (`.xpm` of MPC 2, or a `.xty` / `.xtd` track of MPC 3) and puts its samples on the sounds of the instrument you pick, **by their names**: *tom* → Tom, *tik* / *bak* → Bak, *peleng* → Peleng, *riz* → the recorded roll, *rip* → the recorded flam, *taragh*, *rat*, *khert* → the tombak's extra sounds. Several samples of one sound become alternates. Samples whose names say nothing (*ZARB 7*, *Daff A3*) are listed with their keys: listen to them and type their note into the right sound.
-- **Save kit…** / **Load kit…** keep a kit as a `.karvankit` file for other projects. A kit is complete: instruments it has no notes for stay silent, so they never hit the wrong pad of your sampler. **General MIDI** goes back to the defaults, which play something sensible on any GM drum kit.
+- **Save kit…** / **Load kit…** keep a kit as a `.karvankit` file for other projects. A kit is complete: instruments it has no notes for stay silent, so they never hit the wrong pad of your sampler. A sound left empty plays the closest one the kit has (eshare, peleng, slap → bak → tom), so a small kit still plays every stroke. **General MIDI** goes back to the defaults, which play something sensible on any GM drum kit.
 
 **One channel or several?** With **Split channels off**, every part plays on one channel: build one drum program that holds all the sounds you use (tombak, daf, senj, claps …) and give the kit its notes. With it **on**, each part (drum, bass drum, frame drum, metal, hands) has its own channel and track, and each program only needs its own instrument's sounds.
 
@@ -637,6 +637,8 @@ Arrange the sections: Intro → Groove → Variation → Fill → Ending, each i
    - **Accompaniment**: an ostinato on the strokes of the cycle (root on the dums, fifth on the teks, the santur's riz on long notes), chords on the off-beats (Balkan, Greek, pop), or a sustained echo of the melody (the Indian harmonium).
    - **Bass / drone**: a bass line on the dums, or a drone (tanpura, shruti box, dam duduk: Pa and Sa held).
 4. **The rules of the melody**: phrases **ask** (end on the *shahed*, *ghammaz* or *vadi*) and **answer** (end on the *ist*, *qarar* or Sa). The line moves mostly by step and leans on the shahed on the beat; ragas leave out degrees going up or down (aroha / avaroha); Balkan, Greek and Gulf tunes repeat a motif a degree higher or lower. Ornaments come from the tradition: Persian *tahrir* (grace notes), trills and the *riz*; Arabic and Turkish mordents and slides; Indian *meend* and *kan*.
+5. **Learned modes.** For the 12 Persian modes the lead is drawn from what was measured in the radif (Mirza Abdollah, Karimi): which note follows which, how a phrase rises and falls, its cadence, where the next phrase rests, how long each note is given the one before, and how long the silence after a phrase is. 10 Turkish makams (Hicaz, Hicazkar, Huseyni, Karcigar, Kurdi, Muhayyer, Nihavend, Rast, Saba, Ussak), 3 Andalusian tab' (Hijaz, Rasd, Raml al-Maya) and 9 Hindustani ragas (Yaman, Bhairav, Khamaj, Todi, Marwa, Bhupali, Malkauns, Desh, Mohanam) learn the same way from their own music. The other modes (Arabic, Greek, Balkan, Caucasus, Carnatic ...) play by the rules of their tradition. Only these counts are inside the plugin, no melody of the recordings (sources: **⚙ Settings → About and credits**). 6/8 styles take their bar rhythms from Persian 6/8 songs. The last phrase ends where that music ends the mode. Each Persian style also starts in the mode it is usually played in (Baba Karam in Homayun, Gilaki in Dashti, Persian pop in Shur ...), and Reng and Zarbi 2/4 have their own bar rhythms, learned from the radif. The modes were checked against the same data: Segah has A-koron (500), Bayat-e Esfahan the raised seventh (1100), Abu-Ata leans on the third, Dashti and Afshari rest on the fifth and the fourth, Turkish Saba's fourth is 430. Some modes have a **moving degree** that sounds higher going up than coming down: Hijaz's sixth (850 / 800), Hicaz's sixth, the seventh of Hicazkar, Nihavend and Rasd, and Ni in Khamaj and Desh. The next note decides, so you write it as one degree.
+6. **Dance and song styles play like songs.** Baba Karam, Bandari, Persian Pop, Shesh-o-Hasht and the Kurdish, Lori, Khorasani, northern and Sufi dance styles don't play radif phrases. Their lead plays one short motif per bar, on a rhythm measured in dance songs. The motif comes back bar after bar, the same or a little changed, in 4-bar forms (AABA, ABAB ...), and its moves come from songs in that scale. Now and then a lower neighbour is played a semitone under the note (the G# under A of Baba Karam). A loop ends where the songs end a 4-bar block; the Ending section brings it home. Here **Complexity** only changes the ornaments. Classical styles (Chaharmezrab, Reng, Pish-daramad, Zarbi) keep the radif phrases.
 
 | Tradition | Modes |
 |---|---|
@@ -653,7 +655,7 @@ Arrange the sections: Intro → Groove → Variation → Fill → Ending, each i
 
 ### Section, cycles, complexity
 
-The same as Karvan Drum, for a melody: **Groove** (phrases that ask and answer), **Variation** (busier, higher), **Fill** (the last cycle ends in a run that lands home), **Break** (one long note, then a run back in), **Intro** (accompaniment and drone first; the lead comes in with long, sliding notes, like a *taqsim* or an *alap*), **Ending** (a cadence to the stop note, everyone together, then silence). **Cycles** 1, 2 or 4, and **Complexity** (more notes, ornaments and sequences). Use the same style and section as the Karvan Drum next to it, and both follow one cycle.
+The same as Karvan Drum, for a melody: **Groove** (phrases that ask and answer), **Variation** (busier, higher), **Fill** (the last cycle ends in a run that lands home), **Break** (one long note, then a run back in), **Intro** (accompaniment and drone first; the lead comes in with long, sliding notes, like a *taqsim* or an *alap*), **Ending** (a cadence to the stop note, everyone together, then silence). **Cycles** 1, 2 or 4, and **Complexity** (more notes, ornaments and sequences; in the modes with learned phrases, below 0.3 they move in quarters, above in eighths). Use the same style and section as the Karvan Drum next to it, and both follow one cycle.
 
 ### Ensemble lanes
 
@@ -665,7 +667,7 @@ One lane per part: time across, **scale degrees** up (the tonic rows are lit, a 
 | **Chord** | The degree with the mode's 3rd and 5th above (for the accompaniment). |
 | **Hold** / **Rest** | The note before goes on / silence. **Alt** or **right-drag** paints rests with any tool. |
 | **Plain** | Takes the ornament off a note. |
-| **Grace**, **Trill**, **Mordent**, **Slide**, **Tremolo** | Puts that ornament on the note under the mouse. A slide is a pitch bend from the degree below. |
+| **Grace**, **Trill**, **Mordent**, **Slide**, **Tremolo**, **Chrom** | Puts that ornament on the note under the mouse. A slide is a pitch bend from the degree below. Chrom plays the note a semitone under the degree above (a chromatic lower neighbour). |
 
 Notes are degrees of the mode, so they always stay in it; change the mode and the same melody sounds in the new one. When the transport is stopped you hear each note you paint.
 
@@ -833,6 +835,8 @@ The standalone app also remembers its last state when you quit and restores it o
 Previews last about 300 ms, go to the device's channel, and work even while stopped. Both preview options are saved with the project. The AI option is an app setting: it is shared by every SuperPattern on this computer, and the menu shows the port it uses.
 
 In the **standalone app**, the menu also has **Audio / MIDI device settings…** (the audio device drives SuperPattern's timing).
+
+**About and credits…** shows the version and the sources Karvan Melody's learned melodies were measured from (also in [CREDITS.md](../CREDITS.md)).
 
 ## The window
 

@@ -92,7 +92,7 @@ A reading adds `styleName`, `region`, `meter`, `grouping` (beat groups in steps)
 Device settings: `velocity`, `accent`, `ornaments`, `humanize`, `roll`, `levels` (per part), `splitChannels` and the kit `noteMap`: `{"tombak": {"dum": ["D3", "D#3"], "Peleng": "E3", "taragh": null}}` (one note, up to 4 alternates played in turn, or null; sounds by id `dum tek ka slap pop shake roll flam x y z` or by the instrument's own names; `{"reset": true}` = General MIDI).
 Kit actions (the pattern argument is not used): `import_mpc_program` (`file`: an `.xpm`, `.xty` or `.xtd`, `instrument`: an id or a part) places a program's samples by their names; `save_kit` / `load_kit` (`file`) write and read `.karvankit` files.
 Actions: `generate` (new seed; optional `section`, `complexity`, `cycles`), `vary`, `ensemble` (`full`, `drums`, `percussion` or one part), `clear`, `shift`.
-`list_device_types` → `reference` lists the regions with their rules, all 141 styles (meter, grouping, cycle, tempo, instruments) and the 46 instruments with their sounds.
+`list_device_types` → `reference` lists the regions with their rules, all 140 styles (meter, grouping, cycle, tempo, instruments) and the 46 instruments with their sounds.
 
 ```json
 { "style": "ba-ruchenitsa", "section": "Fill", "cycles": 2, "complexity": 0.7 }
@@ -100,9 +100,9 @@ Actions: `generate` (new seed; optional `section`, `complexity`, `cycles`), `var
 
 ### Karvan Melody pattern format
 
-Generator values: `style` (the same ids as karvan-drum; a style of another tradition also brings its mode and instruments), `mode` (id or name: `"shur"`, `"Bayati"`, `"yaman"` ...), `section`, `cycles`, `complexity`, `seed`. Setting any of them writes the melody again.
+Generator values: `style` (the same ids as karvan-drum; a style of another tradition also brings its mode and instruments), `mode` (id or name: `"shur"`, `"Bayati"`, `"yaman"` ...), `section`, `cycles`, `complexity`, `seed`. Setting any of them writes the melody again. `reference.modes` marks the modes with learned phrases (`learned`) and a `moving` degree (`{degree, up, down}`: higher going up than coming down; the next note decides). `reference.learnedFrom` credits the sources. `reference.styles` marks each Persian style's `lead`: `"song"` (dance and song styles: one motif per bar, repeated and varied in 4-bar forms) or `"radif"` (classical phrases).
 Play values: `resolution`, `swing`, `instruments` (`{"lead": "tar", "second": "kamancheh", "accomp": "santur", "bass": "none"}`), `play` and `notes`.
-`notes` per part is one token per step: a scale degree (`0` tonic, `7` octave in a 7-note mode, `-1` below), then marks `~` soft, `*` chord, and an ornament `g` grace, `t` trill, `m` mordent, `s` slide, `r` tremolo; `-` hold, `.` rest. Example: `"0 . 1 2t - - 4~ 3s 2 - - -"`.
+`notes` per part is one token per step: a scale degree (`0` tonic, `7` octave in a 7-note mode, `-1` below), then marks `~` soft, `*` chord, and an ornament `g` grace, `t` trill, `m` mordent, `s` slide, `r` tremolo, `l` chromatic (a semitone under the degree above); `-` hold, `.` rest. Example: `"0 . 1 2t - - 4~ 3s 2 - - -"`.
 A reading adds `styleName`, `modeName`, `meter`, `grouping`, `length`, `totalSteps`, `beats` and `scale` (the mode's notes in the device key, quarter tones in cents, e.g. `"A3-50"`).
 Device settings: `key`, `octave`, `velocity`, `ornaments`, `humanize`, `gate`, `speed`, `microtones` (pitch bend), `bendRange`, `splitChannels`, `levels` and `octaves` (per part).
 Actions: `generate`, `vary`, `transpose` (`degrees`), `clear`, `shift`. `list_device_types` → `reference` lists the modes (with cents, shahed, ist, seyir), the instruments and the styles.

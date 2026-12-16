@@ -49,11 +49,12 @@ devices to the rack, writing patterns into them, and playing them. Everything th
    `list_device_types` -> reference.styles, grouped by region and group) played by five parts: `drum` (tombak, darbuka,
    tabla ...), `bass` (dohol, davul, tapan, dhol ...), `frame` (daf, dayereh, riq, def ...), `metal` (senj, zang, zil,
    manjira ...) and `hands` (claps, beshkan snaps, spoons). Setting `style`, `section` (Groove, Variation, Fill, Break,
-   Intro, Ending), `cycles` (1/2/4), `complexity` (0-1) or `seed` WRITES EVERY PART AGAIN with the rules of that
-   tradition (Arabic tek-ka ornaments around a fixed dum-tek iqa, Persian pelengs and riz rolls, Balkan mallet + switch,
-   Indian theka with a tihai fill ...). Then fine-tune: `strokes` per part (D dum, T tek, K ka, S slap, P pop, J shake,
+   Intro, Ending), `cycles` (1/2/4), `complexity` (0-1) or `seed` WRITES EVERY PART AGAIN. `complexity` 0 is the
+   style's cycle exactly as written; higher adds that tradition's ornaments around it (Arabic tek-ka around a fixed dum-tek
+   iqa; Persian: no beat left empty from 0.5, then bak, the other hand, pelengs and riz on the steps in between; Indian
+   te-ka after the bols) and longer fills. Then fine-tune: `strokes` per part (D dum, T tek, K ka, S slap, P pop, J shake,
    B dha, H dhin, R roll + '-', F flam, small letter = ghost), `instruments`, `play` (which parts sound). Device settings
-   shape the feel: `ornaments` (how many ghost notes), `accent`, `humanize`, `roll`, `levels`, `splitChannels` (one channel
+   shape the feel: `ornaments` (how many ghost notes), `accent` and `humanize` (both 0 by default: every stroke as written), `roll`, `levels`, `splitChannels` (one channel
    per part; off = one drum program with every sound on one channel). The KIT is `noteMap`: the MIDI note of each sound of
    each instrument (up to 4 alternates, played in turn), so the device matches the user's sampler pads. The actions
    `import_mpc_program` (reads an MPC .xpm / .xty / .xtd program and places its samples by their names: tom, tik, peleng, riz, rip,
@@ -71,9 +72,23 @@ devices to the rack, writing patterns into them, and playing them. Everything th
    drone: tanpura, shruti, dam). Setting `style`, `mode`, `section`, `cycles`, `complexity` or `seed` WRITES THE MELODY AGAIN
    by the rules of that tradition: phrases ask (end on the shahed) and answer (end on the ist), mostly stepwise, ragas skip
    degrees going up, dance traditions repeat motifs a degree higher or lower, ornaments by tradition (tahrir, trill, riz;
-   mordent; meend). A style from another tradition (region + group) also brings its mode and instruments.
+   mordent; meend). Modes with `learned: true` in reference.modes (the 12 Persian dastgahs from the radif, 10 Turkish
+   makams from SymbTr, 3 Andalusian tab' from the nawba corpus, 9 Hindustani ragas from recordings) draw the lead from
+   phrases LEARNED from that music (moves, cadences, phrase shapes, ist chain, note lengths, a measured silence between
+   phrases; 6/8 styles: bar rhythms of Persian 6/8 songs); the last phrase ends on the mode's learned final. The other
+   modes (Arabic, Greek, Balkan, Caucasus, Carnatic ...) keep the rules above. A mode's `moving` degree sounds higher
+   going up than coming down (Hijaz's sixth 850 / 800, Khamaj's and Desh's Ni, Nihavend's seventh): the next note
+   decides, so write it as one degree. reference.learnedFrom credits the sources. Each Persian style brings the mode learned for it (Baba Karam homayun, Gilaki dashti, pop shur ...;
+   Reng and Zarbi 2/4 also their own bar rhythms). Persian DANCE and SONG styles (reference.styles -> lead "song": Baba
+   Karam, Bandari, Persian Pop, Shesh-o-Hasht, Kurdish, Lori, northern ...) play the SONG kind instead of radif phrases:
+   one short motif per bar on a rhythm measured in dance songs, repeated and varied bar after bar in 4-bar forms (AABA
+   ...), moves and bar starts learned from songs in that scale, chromatic lower neighbours (`l`, Baba Karam's G# under A);
+   classical styles (lead "radif": Chaharmezrab, Reng, Zarbi ...) keep the phrases. For the song kind, complexity only
+   changes the ornaments. A style from another tradition (region + group), or a Persian
+   style with another learned mode, also brings its mode and instruments; else your mode stays.
    Fine-tune with `notes` per part: one token per step, a scale DEGREE (0 = tonic, 7 = octave in a 7-note mode, -1 below),
-   then marks: ~ soft, * chord, g grace, t trill, m mordent, s slide, r tremolo; - hold, . rest. Degrees stay in the mode, so
+   then marks: ~ soft, * chord, g grace, t trill, m mordent, s slide, r tremolo, l chromatic (a semitone under the
+   degree above); - hold, . rest. Degrees stay in the mode, so
    quarter tones (koron, half-flats) come by themselves; they are sent as PITCH BEND (`microtones`, `bendRange` must match the
    synth, `splitChannels` keeps each part on its own channel). `key` = the tonic (G for Shur on the tar, D for Bayati).
    How it differs: melody-pattern makes one Western-scale line over chords; karvan-melody is a whole oriental ensemble in modes

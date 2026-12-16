@@ -31,10 +31,11 @@ inline bool isEvent (char c) { return c != 0 && std::strchr (kEventLetters, c) !
 inline bool isOnset (char c) { return c == 'N' || c == 'n' || c == 'C' || c == 'c'; }
 
 /** Ornaments of a note: g grace note (kan, tahrir), t trill, m mordent, s slide (meend, glissando),
-    r tremolo (the riz of santur and tar), . none. */
-constexpr int kNumOrnaments = 6;
-inline const char* kOrnamentLetters = ".gtmsr";
-inline const char* kOrnamentNames[kNumOrnaments] = { "None", "Grace", "Trill", "Mordent", "Slide", "Tremolo" };
+    r tremolo (the riz of santur and tar), l chromatic (a semitone under the degree above: a lower
+    neighbour as dance songs play it), . none. */
+constexpr int kNumOrnaments = 7;
+inline const char* kOrnamentLetters = ".gtmsrl";
+inline const char* kOrnamentNames[kNumOrnaments] = { "None", "Grace", "Trill", "Mordent", "Slide", "Tremolo", "Chromatic" };
 inline bool isOrnament (char c) { return c != 0 && std::strchr (kOrnamentLetters, c) != nullptr; }
 
 /** A mode: its degrees in cents above the tonic (quarter tones are 50), the degree the melody
@@ -52,6 +53,8 @@ struct Mode
     int seyir;                   // 0 rises from the tonic, 1 falls from above, 2 moves around the middle
     unsigned skipUp, skipDown;   // bit d set: degree d is left out going up / down
     const char* help;
+    int moving = -1;             // a degree played higher going up than coming down (-1: none) ...
+    float up = 0, down = 0;      // ... its cents going up and coming down (Hijaz's sixth: 850 / 800)
 };
 extern const Mode kModes[];
 extern const int kNumModes;

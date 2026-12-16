@@ -1,4 +1,5 @@
 #include "KarvanMelody.h"
+#include "KarvanPhrases.h"
 
 namespace sp
 {
@@ -23,6 +24,24 @@ int fifthOf (const Mode& m)
     for (int i = 0; i < m.count; ++i)
         if (std::abs (m.cents[i] - 700.0f) < 60.0f) return i;
     return juce::jmin (3, m.count - 1);
+}
+
+/** A moving degree (Mode::moving) sounds higher going up than coming down: the semitones to add to
+    its written pitch, by the part's next different note (none: coming down). */
+double movingShift (const PatternData& d, int part, int at, int degree)
+{
+    const auto& m = modeOf (d);
+    const int count = juce::jmax (1, m.count);
+    const int idx = degree - floorDiv (degree, count) * count;
+    if (m.moving < 0 || idx != m.moving) return 0.0;
+    const int total = d.totalSteps();
+    for (int i = 1; i < total; ++i)
+    {
+        const int k = (at + i) % total;
+        if (isOnset (d.events[part][k]) && d.degrees[part][k] != degree)
+            return ((d.degrees[part][k] > degree ? m.up : m.down) - m.cents[idx]) / 100.0;
+    }
+    return (m.down - m.cents[idx]) / 100.0;
 }
 
 void fill (const karvan::mel::Pattern& src, PatternData& d)
@@ -90,9 +109,14 @@ public:
         float cx = juce::jlimit (0.0f, 1.0f, d.complexity);
         if (section == Section::Variation) cx = juce::jmin (1.0f, cx + 0.25f);
 
-        // The lead: phrases that ask (end away from home) and answer (end on the stop note).
+        // The lead: learned phrases where MelodyLab has a model of the mode (the Persian dastgahs),
+        // else phrases that ask (end away from home) and answer (end on the stop note).
+        // Dance and song styles (the song kind) play motifs from the songs instead.
         int cur = startDegree (section == Section::Variation);
-        for (int c = 0; c < cycles; ++c)
+        const bool songLead = learned != nullptr && song != nullptr && songMelody (*learned, *song);
+        if (learned != nullptr && ! songLead)
+            learnedLead (*learned);
+        for (int c = 0; c < cycles && learned == nullptr; ++c)
         {
             const int off = c * len;
             if (cycles == 1)
@@ -142,6 +166,8 @@ private:
     PatternData& d;
     const Style& st;
     const Mode& mode;
+    const PhraseModel* learned = phraseModel (mode.id);   // the phrases learned for this mode, if any
+    const SongModel* song = songModel (st.id);            // the songs learned for this style (song kind), if any
     const karvan::mel::School& sc;
     juce::Random rng;
     int len = 16, cycles = 1, pulse = 2, n = 7, lo = -2, hi = 11, fifth = 4;
@@ -176,7 +202,9 @@ private:
         return juce::jlimit (lo, hi, base + (high ? 2 : 0));
     }
 
-    int answerTarget() const { return mode.ist; }
+    /** Where the music comes home: the learned model's final, else the mode's stop note. */
+    int home() const { return learned != nullptr ? degreeOf (learned->home) : mode.ist; }
+    int answerTarget() const { return home(); }
     int questionTarget() const
     {
         if (mode.shahed != mode.ist) return mode.shahed;
@@ -232,6 +260,214 @@ private:
         }
     }
 
+    //==========================================================================
+    // The learned lead (KarvanPhrases.h).
+
+    /** The phrases of the pattern in steps [a, b): one per cycle, or per 2 or 4 short cycles; a long
+        single cycle asks and answers in two halves. */
+    std::vector<std::pair<int, int>> phraseSpans() const
+    {
+        const int eighths = len / juce::jmax (1, pulse);
+        if (cycles == 1)
+        {
+            const int h = halfway();
+            if (eighths >= 16 && h > 0) return { { 0, h }, { h, len } };
+            return { { 0, len } };
+        }
+        int per = cycles;
+        for (int c : kCycleChoices)
+            if (c <= cycles && cycles % c == 0 && c * eighths >= 10) { per = c; break; }
+        std::vector<std::pair<int, int>> spans;
+        for (int c = 0; c < cycles; c += per)
+            spans.push_back ({ c * len, (c + per) * len });
+        return spans;
+    }
+
+    /** Where a phrase's last note falls: the last beat group of the span (it is held to the end). */
+    int goalOf (int a, int b) const
+    {
+        int goal = a;
+        for (int i = a + 1; i < b; ++i) if (start[i % len]) goal = i;
+        if (goal == a) goal = juce::jmax (a + 1, b - juce::jmax (pulse, (b - a) / 3));
+        return juce::jmin (goal, b - 1);
+    }
+
+    /** The learned bar rhythms that fit the pattern: the style's own (Reng, Zarbi 2/4), else the
+        6/8 songs' for a 6/8 style; nullptr if none (the length chain plays). */
+    const BarRhythm* barRhythmFor (const PhraseModel& model) const
+    {
+        auto fits = [&] (const BarRhythm& r)
+        {
+            if (r.empty()) return false;
+            const int bar = r.eighths * pulse, cellLength = r.cells.items.front().first.length();
+            return bar > 0 && len % bar == 0 && cellLength > 0 && bar % cellLength == 0;
+        };
+        if (const auto* style = styleModel (st.id); style != nullptr && fits (style->rhythm))
+            return &style->rhythm;
+        if (juce::String (st.meter).startsWith ("6/8") && fits (model.sixEight))
+            return &model.sixEight;
+        return nullptr;
+    }
+
+    /** Onsets from learned bars; the phrase's last bar from their phrase endings. */
+    std::vector<int> barOnsets (PhraseWriter& writer, const BarRhythm& rhythm, int a, int b) const
+    {
+        std::vector<int> out;
+        const int bar = rhythm.eighths * pulse, bars = (b - a) / bar;
+        for (int k = 0; k < bars; ++k)
+        {
+            const auto cell = writer.cell (rhythm, bars > 1 && k == bars - 1);
+            const int every = cell.isEmpty() ? bar : bar / cell.length();
+            for (int e = 0; e < cell.length(); ++e)
+                if (cell[e] == 'x') out.push_back (a + k * bar + e * every);
+        }
+        if (out.empty() || out.front() != a) out.insert (out.begin(), a);   // the phrase starts with the span
+        return out;
+    }
+
+    /** Onsets from the radif's note lengths (each given the one before); one median note is an
+        eighth (a quarter at low complexity). The radif's long holds are cut to a half note (in a
+        loop they sound empty). The last note falls on the goal. */
+    std::vector<int> chainOnsets (PhraseWriter& writer, int a, int b, float cx) const
+    {
+        const int goal = goalOf (a, b);
+        const double unit = pulse * (cx < 0.3f ? 2.0 : 1.0);
+        std::vector<int> out { a };
+        float length = -1.0f;
+        for (int at = a;;)
+        {
+            length = writer.length (length);
+            at += juce::jlimit (1, 4 * pulse, juce::roundToInt (length * unit));
+            if (at >= goal) break;
+            out.push_back (at);
+        }
+        if (goal > out.back()) out.push_back (goal);
+        return out;
+    }
+
+    /** Makes the notes and the onsets the same count: a long note is split, or a note before the
+        cadence is left out; extra onsets are joined to the note before. */
+    void fitPhrase (std::vector<int>& line, std::vector<int>& onsets) const
+    {
+        while (line.size() > onsets.size())
+        {
+            int longest = -1, size = 1;
+            for (size_t i = 0; i + 1 < onsets.size(); ++i)
+                if (onsets[i + 1] - onsets[i] > size) { longest = (int) i; size = onsets[i + 1] - onsets[i]; }
+            if (longest >= 0)
+                onsets.insert (onsets.begin() + longest + 1, onsets[(size_t) longest] + size / 2);
+            else if (line.size() > 4)
+                line.erase (line.end() - 4);
+            else
+                line.erase (line.begin());
+        }
+        while (onsets.size() > line.size())
+        {
+            if (onsets.size() <= 2) { onsets.pop_back(); continue; }
+            size_t shortest = 1;
+            for (size_t i = 2; i + 1 < onsets.size(); ++i)
+                if (onsets[i + 1] - onsets[i] < onsets[shortest + 1] - onsets[shortest]) shortest = i;
+            onsets.erase (onsets.begin() + (std::ptrdiff_t) shortest);
+        }
+    }
+
+    /** The mode degree of a pitch in cents above the tonic. */
+    int degreeOf (int cents) const
+    {
+        const int oct = floorDiv (cents, 1200), pc = cents - oct * 1200;
+        int best = 0;
+        for (int i = 1; i < n; ++i)
+            if (std::abs (mode.cents[i] - (float) pc) < std::abs (mode.cents[best] - (float) pc)) best = i;
+        if (std::abs (1200.0f - (float) pc) < std::abs (mode.cents[best] - (float) pc)) return (oct + 1) * n;
+        return oct * n + best;
+    }
+
+    /** The lead from the phrases learned from the radif: each phrase is drawn from the model and
+        laid on its rhythm; the last one ends on the mode's home. */
+    void learnedLead (const PhraseModel& model)
+    {
+        const float cx = juce::jlimit (0.0f, 1.0f, d.complexity);
+        PhraseWriter writer (model, rng);
+        std::vector<int> previous;
+        int near = model.home, late = 0;
+        const auto spans = phraseSpans();
+        const auto* bars = barRhythmFor (model);
+        const int unit = pulse * (cx < 0.3f ? 2 : 1);   // steps per median note (as chainOnsets)
+        for (size_t p = 0; p < spans.size(); ++p)
+        {
+            const int a = spans[p].first + late, b = spans[p].second;
+            auto onsets = bars != nullptr ? barOnsets (writer, *bars, a, b) : chainOnsets (writer, a, b, cx);
+            auto line = writer.phrase ((int) onsets.size(), near, previous, p + 1 == spans.size());
+            if (line.empty()) line.push_back (model.home);
+            fitPhrase (line, onsets);
+            for (size_t k = 0; k < line.size(); ++k)
+            {
+                const int at = onsets[k], until = k + 1 < onsets.size() ? onsets[k + 1] : b;
+                put (0, at, onPulse (at) ? 'N' : 'n', degreeOf (line[k]));
+                hold (0, at + 1, until);
+            }
+            previous = line;
+            near = line.back();
+            if (p + 1 < spans.size())
+                late = restAfter (writer.rest() * (float) unit, onsets.back(), b, spans[p + 1], bars != nullptr ? bars->eighths * pulse : 0);
+        }
+    }
+
+    /** The measured silence after a phrase (`steps`): first taken from the end of its last note (at
+        `last`, held to `end`; it keeps one step); the rest delays the next phrase (`next`), by whole
+        bars of `bar` steps on a bar rhythm (0: by steps). The next phrase keeps half its span at least.
+        Returns the delay. */
+    int restAfter (float steps, int last, int end, std::pair<int, int> next, int bar)
+    {
+        const int rest = juce::roundToInt (steps);
+        const int cut = juce::jlimit (0, juce::jmax (0, end - last - 1), rest);
+        for (int i = end - cut; i < end; ++i) put (0, i, '.', 0);
+        int late = rest - cut;
+        const int room = (next.second - next.first) / 2;
+        if (bar > 0) late = juce::jmin ((late + bar - 1) / bar, room / bar) * bar;
+        return juce::jlimit (0, juce::jmax (0, room), late);
+    }
+
+    /** The lead of a song style: one motif per bar, in 4-bar blocks (SongWriter). A beat is a dotted
+        quarter in 6/8 groups (grid 6), else a quarter; a bar longer than the pattern is cut to fit.
+        The last bar ends on a measured block end (Ending adds its cadence later). False if no
+        measured bar fits the pattern (the radif's phrases play). */
+    bool songMelody (const PhraseModel& model, const SongModel& s)
+    {
+        const auto* style = styleModel (st.id);
+        const int beat = (s.grid == 6 ? 3 : 2) * pulse;
+        int beats = style != nullptr ? style->barBeats : 4;
+        while (beats > 1 && total() < beats * beat) beats /= 2;
+        const int bar = beats * beat, count = total() / bar;
+        if (count < 1) return false;
+        SongWriter writer (model, s, beats, rng);
+        if (! writer.usable()) return false;
+
+        struct Note { int at, degree; char ornament; };
+        std::vector<Note> notes;
+        const auto bars = writer.bars (count, false);
+        for (int b = 0; b < (int) bars.size(); ++b)
+        {
+            const auto& [onsets, pitches, chromatic] = bars[(size_t) b];
+            for (size_t k = 0; k < juce::jmin (onsets.size(), pitches.size()); ++k)
+            {
+                const int at = b * bar + juce::roundToInt ((double) onsets[k] * beat / s.grid);
+                if (! notes.empty() && at <= notes.back().at) continue;   // a coarser grid than the cell's
+                // A chromatic lower neighbour: a semitone under the degree above ('l').
+                notes.push_back (chromatic[k] ? Note { at, degreeOf (pitches[k] + 100) - 1, 'l' }
+                                              : Note { at, degreeOf (pitches[k]), '.' });
+            }
+        }
+        for (size_t k = 0; k < notes.size(); ++k)
+        {
+            const int until = k + 1 < notes.size() ? notes[k + 1].at : total();
+            put (0, notes[k].at, onPulse (notes[k].at) ? 'N' : 'n', notes[k].degree, notes[k].ornament);
+            hold (0, notes[k].at + 1, until);
+        }
+        return ! notes.empty();
+    }
+
+    //==========================================================================
     /** One phrase of the lead in [a, b) of the cycle at `off`; ends held on `target`. Returns the last note. */
     int phrase (int off, int a, int b, int target, float cx, int cur)
     {
@@ -302,7 +538,7 @@ private:
         const juce::String kinds (sc.ornaments);
         for (int i = 0; i < total(); ++i)
         {
-            if (! isHit (d.events[role][i])) continue;
+            if (! isHit (d.events[role][i]) || d.ornaments[role][i] == 'l') continue;   // a chromatic neighbour stays
             int length = 1;
             while (i + length < total() && d.events[role][i + length] == '-') ++length;
             const bool longNote = length >= 2;
@@ -400,7 +636,7 @@ private:
         silence (0, at, total());
         int g = at + 1;
         while (g < total() && ! start[g % len]) ++g;
-        put (0, at, 'N', mode.ist);
+        put (0, at, 'N', home());
         hold (0, at + 1, g);
     }
 
@@ -425,7 +661,7 @@ private:
         {
             silence (r, at, total());
             if (instrument (r) == nullptr) continue;
-            put (r, at, r == 2 ? 'C' : 'N', r == 3 ? 0 : mode.ist);
+            put (r, at, r == 2 ? 'C' : 'N', r == 3 ? 0 : home());
             hold (r, at + 1, g);
         }
     }
@@ -682,7 +918,7 @@ Notes KarvanMelody::stepNotes (const PatternData& d, const Setup& s, int part, l
         h.length = juce::jmax (0.01, len);
     };
 
-    const double main = pitchOf (d, s, part, degree);
+    const double main = pitchOf (d, s, part, degree) + movingShift (d, part, k, degree);
     const double every = 1.0 / (double) s.speed;
     switch (orn)
     {
@@ -739,6 +975,10 @@ Notes KarvanMelody::stepNotes (const PatternData& d, const Setup& s, int part, l
                 bendAt (from + (main - from) * (double) i / steps, glide * (double) i / steps);
             break;
         }
+        case 'l':
+            // A chromatic lower neighbour: a semitone under the degree above (Baba Karam's G# under A).
+            add (pitchOf (d, s, part, degree + 1) - 1.0, 0, length, vel);
+            break;
         case 'r':
         {
             const int count = juce::jmax (1, (int) (length / every));
@@ -782,7 +1022,8 @@ bool KarvanMelody::sameTradition (int a, int b)
 {
     const auto& x = kStyles[juce::jlimit (0, kNumStyles - 1, a)];
     const auto& y = kStyles[juce::jlimit (0, kNumStyles - 1, b)];
-    return x.region == y.region && x.group == y.group;
+    // Styles with their own learned mode (Baba Karam in Homayun ...) bring it along.
+    return x.region == y.region && x.group == y.group && defaultsFor (a).mode == defaultsFor (b).mode;
 }
 
 void KarvanMelody::generate (PatternData& d)

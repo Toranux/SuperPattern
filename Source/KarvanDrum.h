@@ -101,9 +101,9 @@ struct PatternData : PatternDataBase
 struct Setup
 {
     int   velocity = 110;
-    float accent = 0.5f;       // 0-1: how much the start of a beat group / cycle stands out
+    float accent = 0.0f;       // 0-1: how much the start of a beat group / cycle stands out
     float ornaments = 1.0f;    // 0-1: how many ghost notes play
-    float humanize = 0.15f;
+    float humanize = 0.0f;
     int   roll = 8;            // roll strokes per beat
     float levels[kParts] { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f };
     float swing = 0.0f;        // the pattern's, or the timeline's
@@ -143,9 +143,9 @@ public:
     std::array<std::array<std::array<std::atomic<int>, karvan::kAlternates>, karvan::kArticulations>, 64> notes;
 
     std::atomic<int>   velocity { 110 };
-    std::atomic<float> accent { 0.5f };
+    std::atomic<float> accent { 0.0f };       // 0: every stroke as written
     std::atomic<float> ornaments { 1.0f };
-    std::atomic<float> humanize { 0.15f };
+    std::atomic<float> humanize { 0.0f };     // 0: exactly on the step
     std::atomic<int>   roll { 8 };
     std::atomic<bool>  splitChannels { false };   // part n plays on channel + n
     std::array<std::atomic<float>, karvan::kParts> levels;

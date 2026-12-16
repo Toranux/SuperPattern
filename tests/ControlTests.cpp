@@ -402,12 +402,32 @@ void testKarvanMelody()
     CHECK (k->key.load() == 2 && k->bendRange.load() == 12 && k->octaves[3].load() == -1 && k->splitChannels.load());
 
     bool listed = false;
+    juce::String babaKaramLead, rengLead, learnedFrom;
+    bool hijazMoving = false, yamanLearned = false;
     const auto types = call (api, "list_device_types");
     for (auto& t : *types.getArray())
         if (t["type"].toString() == "karvan-melody")
+        {
             listed = t["reference"]["modes"].size() == karvan::mel::kNumModes && t["reference"]["instruments"].size() == karvan::mel::kNumInstruments
                   && t["reference"]["styles"].size() == karvan::kNumStyles;
+            for (auto& md : *t["reference"]["modes"].getArray())
+            {
+                if (md["id"].toString() == "hijaz") hijazMoving = (int) md["moving"]["up"] == 850 && ! (bool) md["learned"];
+                if (md["id"].toString() == "yaman") yamanLearned = (bool) md["learned"];
+            }
+            learnedFrom = t["reference"]["learnedFrom"].toString();
+            for (auto& st : *t["reference"]["styles"].getArray())
+            {
+                if (st["id"].toString() == "fa-babakaram") babaKaramLead = st["lead"].toString();
+                if (st["id"].toString() == "fa-reng") rengLead = st["lead"].toString();
+            }
+        }
     CHECK (listed);
+    // Each Persian style says how its lead plays: dance songs the song kind, classical the radif.
+    CHECK (babaKaramLead == "song" && rengLead == "radif");
+    // Which modes are learned, the moving degrees, and the credits of the learned counts.
+    CHECK (hijazMoving && yamanLearned && learnedFrom.contains ("SymbTr") && learnedFrom.contains ("Radif Corpus"));
+    CHECK (Api::guide().contains ("`moving` degree"));
 
     // A style and a mode write the melody; the scale reads back with its quarter tones.
     auto p = call (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"style":"ar-maqsum","mode":"Bayati","section":"Groove","cycles":1}})");
@@ -430,6 +450,19 @@ void testKarvanMelody()
     CHECK (errorOf (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"notes":{"lead":"0 x"}}})").contains ("not a note"));
     CHECK (errorOf (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"notes":{"lead":"0q"}}})").contains ("unknown mark"));
     CHECK (errorOf (api, "set_pattern", R"({"device":"Tar","pattern":"A1","data":{"instruments":{"bass":"ney"}}})").contains ("can't play"));
+
+    // A Persian mode: the lead from the learned phrases; the guide says so; Segah has its measured A-koron.
+    p = call (api, "set_pattern", R"({"device":"Tar","pattern":"A2","data":{"style":"fa-pishdaramad","mode":"segah","cycles":2}})");
+    CHECK (p["notes"]["lead"].toString().isNotEmpty() && k->isPatternUsed (1));
+    CHECK (Api::guide().contains ("LEARNED from that music"));
+    p = call (api, "set_pattern", R"({"device":"Tar","pattern":"A3","data":{"style":"fa-babakaram"}})");
+    CHECK (p["mode"].toString() == "homayun");
+    CHECK (Api::guide().contains ("SONG kind"));
+    // The chromatic lower neighbour (l) reads and writes like the other ornaments.
+    p = call (api, "set_pattern", R"({"device":"Tar","pattern":"A4","data":{"notes":{"lead":"0 -1l 0 ."}}})");
+    CHECK (p["notes"]["lead"].toString().startsWith ("0 -1l 0 ."));
+    CHECK (k->snapshot (3).ornaments[0][1] == 'l');
+    CHECK (std::abs (karvan::mel::kModes[karvan::mel::findMode ("segah")].cents[3] - 500.0f) < 0.1f);
 
     call (api, "pattern_action", R"({"device":"Tar","pattern":"A1","action":"transpose","arguments":{"degrees":2}})");
     CHECK (k->snapshot (0).degrees[0][0] == 2);

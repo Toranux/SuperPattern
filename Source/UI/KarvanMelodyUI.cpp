@@ -521,12 +521,13 @@ KarvanMelodyBody::KarvanMelodyBody (SuperPatternProcessor& p, KarvanMelody& d)
     addAndMakeVisible (softBtn);
     const std::pair<char, const char*> tools[] = {
         { 'N', "Note" }, { 'C', "Chord" }, { '-', "Hold" }, { '.', "Rest" }, { 'p', "Plain" },
-        { 'g', "Grace" }, { 't', "Trill" }, { 'm', "Mordent" }, { 's', "Slide" }, { 'r', "Tremolo" } };
+        { 'g', "Grace" }, { 't', "Trill" }, { 'm', "Mordent" }, { 's', "Slide" }, { 'r', "Tremolo" }, { 'l', "Chrom" } };
     static const char* tips[] = {
         "A note: click a degree, drag right to hold it", "A chord: the degree with the mode's 3rd and 5th (accompaniment)",
         "The note before goes on", "Silence", "Take the ornament off a note",
         "Grace note from above (kan, tahrir)", "Trill with the degree above", "Mordent: the note, the one below, the note",
-        "Slide into the note from below (meend, a pitch bend)", "Tremolo: the note repeated (the riz of santur, tar, oud)" };
+        "Slide into the note from below (meend, a pitch bend)", "Tremolo: the note repeated (the riz of santur, tar, oud)",
+        "Chromatic: a semitone under the degree above (the lower neighbour of dance songs, G# under A)" };
     for (int i = 0; i < (int) (sizeof (tools) / sizeof (tools[0])); ++i)
     {
         auto b = std::make_unique<MelodyToolButton> (tools[i].first, tools[i].second);

@@ -565,7 +565,7 @@ KarvanDrumBody::KarvanDrumBody (SuperPatternProcessor& p, KarvanDrum& d)
     complexitySlider.setTextBoxStyle (juce::Slider::TextBoxRight, false, 44, 20);
     complexitySlider.setRange (0, 100, 1);
     complexitySlider.setTextValueSuffix ("%");
-    complexitySlider.setTooltip ("How busy the generator plays: ornaments, slaps, rolls, longer fills (0 = the bare cycle)");
+    complexitySlider.setTooltip ("0 = the cycle exactly as written. Higher: ornaments, rolls, longer fills (Persian: no empty beat from 50 %)");
     complexitySlider.onValueChange = [this] { pattern().complexity = (float) complexitySlider.getValue() / 100.0f; seq.regenerate (selected()); grid.repaint(); };
     addAndMakeVisible (complexitySlider);
     fullBtn.setTooltip ("Every part plays");

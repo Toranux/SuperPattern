@@ -5,6 +5,7 @@
 // every part again with the generator; the AI can then change single notes, the same as the panel.
 // Notes are scale degrees, so they always stay in the mode (quarter tones included).
 #include "../KarvanMelody.h"
+#include "../KarvanPhrases.h"
 
 namespace sp
 {
@@ -23,7 +24,8 @@ const char* kNotesHelp =
     "One token per step, separated by spaces. A number is a scale degree of the mode: 0 = the tonic, 1 = the next degree, "
     "7 = the tonic an octave up in a 7-note mode, -1 = the degree below the tonic. After the number: ~ = soft, * = chord "
     "(the degree with the mode's 3rd and 5th above; for the accompaniment), and one ornament letter: g = grace note "
-    "(kan, tahrir), t = trill, m = mordent, s = slide (meend, glissando; a pitch bend), r = tremolo (the riz of santur, tar, oud). "
+    "(kan, tahrir), t = trill, m = mordent, s = slide (meend, glissando; a pitch bend), r = tremolo (the riz of santur, tar, oud), "
+    "l = chromatic (played a semitone under the degree above: the chromatic lower neighbour of dance songs, Baba Karam's G# under A). "
     "- = the note before goes on, . = rest. Example: \"0 . 1 2t - - 4~ 3s 2 - - - . . . .\". "
     "Degrees follow the mode, so quarter tones (koron, half-flats) come by themselves.";
 
@@ -116,7 +118,7 @@ void setNotes (PatternData& d, int r, const juce::String& text, const juce::Stri
             else if (c == '*') chord = true;
             else if (c < 128 && c != '.' && isOrnament ((char) c)) orn = (char) c;
             else fail (what + ": \"" + t + "\" at step " + juce::String (i) + ": unknown mark \"" + juce::String::charToString (c)
-                       + "\". Use ~ (soft), * (chord) or an ornament letter g t m s r");
+                       + "\". Use ~ (soft), * (chord) or an ornament letter g t m s r l");
         }
         d.events[r][i] = chord ? (soft ? 'c' : 'C') : (soft ? 'n' : 'N');
         d.degrees[r][i] = degree;
@@ -150,7 +152,7 @@ FieldList generatorFields (PatternData& d)
                  "run that lands home. Break: one long note, a run back in. Intro: accompaniment and drone first, then the lead with long "
                  "sliding notes (like a taqsim or alap). Ending: a cadence to the stop note, everyone together, then silence.")
      .addOneOf ("cycles", d.cycles, { 1, 2, 4 }, "How many times the cycle is written out (phrases ask and answer across them). Long cycles allow fewer")
-     .addFloat ("complexity", d.complexity, 0.0, 1.0, "How busy the generator plays: more notes, ornaments and sequences")
+     .addFloat ("complexity", d.complexity, 0.0, 1.0, "How busy the generator plays: more notes, ornaments and sequences. Modes with learned phrases: below 0.3 the lead moves in quarters, above in eighths; ornaments grow with it")
      .addInt ("seed", d.seed, 0, 99999999, "The generator's random seed: the same settings and seed always give the same melody");
     return f;
 }
@@ -286,9 +288,14 @@ juce::var KarvanMelody::describeExtra()
         const auto& md = kModes[m];
         juce::Array<juce::var> cents;
         for (int i = 0; i < md.count; ++i) cents.add (md.cents[i]);
-        modes.add (Obj().add ("id", md.id).add ("name", md.name).add ("region", kRegions[md.region].id).add ("family", md.family)
-                        .add ("cents", cents).add ("shahed", md.shahed).add ("ist", md.ist)
-                        .add ("seyir", md.seyir == 0 ? "rising" : md.seyir == 1 ? "falling" : "around the middle").add ("description", md.help));
+        auto mode = Obj().add ("id", md.id).add ("name", md.name).add ("region", kRegions[md.region].id).add ("family", md.family)
+                         .add ("cents", cents).add ("shahed", md.shahed).add ("ist", md.ist)
+                         .add ("seyir", md.seyir == 0 ? "rising" : md.seyir == 1 ? "falling" : "around the middle").add ("description", md.help)
+                         .add ("learned", phraseModel (md.id) != nullptr);
+        // A degree that sounds higher going up than coming down (the next note decides when it plays).
+        if (md.moving >= 0)
+            mode.add ("moving", Obj().add ("degree", md.moving).add ("up", md.up).add ("down", md.down));
+        modes.add (mode);
     }
     for (int i = 0; i < kNumInstruments; ++i)
     {
@@ -300,7 +307,13 @@ juce::var KarvanMelody::describeExtra()
                               .add ("tremolo", in.tremolo).add ("drone", in.drone));
     }
     for (int s = 0; s < kNumStyles; ++s)
-        styles.add (Obj().add ("id", kStyles[s].id).add ("name", kStyles[s].name).add ("region", kRegions[kStyles[s].region].id).add ("meter", kStyles[s].meter));
+    {
+        auto style = Obj().add ("id", kStyles[s].id).add ("name", kStyles[s].name).add ("region", kRegions[kStyles[s].region].id).add ("meter", kStyles[s].meter);
+        // Persian styles: how the learned lead plays (song: motifs from dance songs; radif: classical phrases).
+        if (const auto* learned = mel::styleModel (kStyles[s].id))
+            style.add ("lead", learned->song ? "song" : "radif");
+        styles.add (style);
+    }
     return Obj().add ("notes", kNotesHelp)
                 .add ("parts", "lead (the melody), second (plays the lead's melody its own way: heterophony, or answers it), accomp "
                                "(ostinato on the cycle, chords on the off-beats, or a sustained echo), bass (bass line, or a drone)")
@@ -308,7 +321,8 @@ juce::var KarvanMelody::describeExtra()
                                "mostly by step, leans on the shahed on the beat, ragas leave out degrees going up or down, dance traditions "
                                "repeat motifs a degree higher or lower. Ornaments by tradition: Persian tahrir, trill and riz; Arabic and "
                                "Turkish grace notes, mordents and slides; Indian meend and kan.")
-                .add ("modes", modes).add ("instruments", instruments).add ("styles", styles);
+                .add ("modes", modes).add ("instruments", instruments).add ("styles", styles)
+                .add ("learnedFrom", kLearnedFrom);
 }
 
 juce::var KarvanMelody::getPattern (int p)

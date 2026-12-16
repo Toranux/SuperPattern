@@ -88,6 +88,8 @@ set(SP_ENGINE_SOURCES
     Source/KarvanKit.cpp
     Source/KarvanMelody.cpp
     Source/KarvanMelodyCatalogue.cpp
+    Source/KarvanPhrases.cpp
+    Source/KarvanPhraseModels.cpp
     Source/Control/DeviceRemote.cpp
     Source/Control/DrumRemote.cpp
     Source/Control/MelodyRemote.cpp

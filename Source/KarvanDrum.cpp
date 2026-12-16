@@ -65,7 +65,7 @@ public:
         {
             const bool last = c == cycles - 1;
             float cx = juce::jlimit (0.0f, 1.0f, d.complexity);
-            const bool varied = section == Section::Variation || ((c % 2) == 1 && cx > 0.0f);   // complexity 0: the plain cycle
+            const bool varied = cx > 0.0f && (section == Section::Variation || (c % 2) == 1);
             if (section == Section::Variation) cx = juce::jmin (1.0f, cx + 0.25f);
             if (section == Section::Intro || section == Section::Break) cx *= 0.5f;
 
@@ -157,6 +157,8 @@ private:
     }
 
     //==========================================================================
+    /** The written cycle. At complexity 0 exactly as written; above it the tradition's ornaments grow
+        around it (the cycle's own strokes never move). */
     void groove (Cycle& cy, float cx, bool varied)
     {
         for (int r = 0; r < kParts; ++r)
@@ -178,6 +180,10 @@ private:
                 case Role::Hands: hands (p); break;
             }
         }
+        if (cx <= 0.0f)
+            return;
+        if (sc.ornament == 1)
+            fillPulses (cy.p[0], cx);
         ornament (cy.p[0], cx);
         if (varied)
             vary (cy, cx);
@@ -190,7 +196,7 @@ private:
 
     void bass (char* p, float cx)
     {
-        // The mallet on the dums, the stick on the teks; in some traditions the stick runs on.
+        // The mallet on the dums, the stick on the teks; with complexity the stick runs on.
         for (int i = 0; i < len; ++i)
         {
             const char c = skeleton[i], u = upper (c);
@@ -199,7 +205,7 @@ private:
                  : u == 'K' ? 'k' : '.';
         }
         for (int i = 0; i < len; ++i)
-            if (p[i] == '.' && onPulse (i) && chance (sc.stick * (0.5f + 0.5f * cx)))
+            if (cx > 0.0f && p[i] == '.' && onPulse (i) && chance (sc.stick * (0.5f + 0.5f * cx)))
                 p[i] = 't';
     }
 
@@ -212,7 +218,7 @@ private:
                  : (u == 'T' || u == 'P' || u == 'S') ? (isSmall (c) ? 't' : 'T')
                  : u == 'K' ? 'k' : '.';
         }
-        if (mode (2) == 1 && has (2, 5))          // jingles shimmer between the strokes
+        if (cx > 0.0f && mode (2) == 1 && has (2, 5))   // jingles shimmer between the strokes
             for (int i = 0; i < len; ++i)
                 if (p[i] == '.' && onPulse (i) && chance (0.45f + 0.4f * cx))
                     p[i] = 'j';
@@ -278,7 +284,29 @@ private:
         }
     }
 
-    /** Ghost strokes between the strokes of the cycle; the cycle itself never moves. */
+    /** Persian: no beat is left empty. An empty pulse right after a written dum gets a tom, the others
+        a bak; from complexity 50 % every pulse is played. */
+    void fillPulses (char* p, float cx)
+    {
+        if (d.instruments[0] < 0) return;
+        const float amount = juce::jmin (1.0f, cx * 2.0f);
+        bool afterDum = false;
+        for (int i = 0; i < len; ++i)
+        {
+            if (! onPulse (i)) continue;
+            if (p[i] != '.')
+            {
+                afterDum = isDum (p[i]) && ! isSmall (p[i]);
+                continue;
+            }
+            if (chance (amount))
+                p[i] = afterDum ? 'D' : 'T';
+            afterDum = false;
+        }
+    }
+
+    /** Ornaments between the strokes: tek-ka, the ka before a dum; Persian bak, the other hand and
+        pelengs on every step; Indian te-ka after the bols. The cycle itself never moves. */
     void ornament (char* p, float cx)
     {
         if (d.instruments[0] < 0) return;
@@ -289,21 +317,21 @@ private:
 
             if (sc.ornament == 2)
             {
-                // Indian: the bols stay; te-ka (and ti-ra-ki-ta) between them.
                 if (i > 0 && isHit (p[i - 1]) && ! isSmall (p[i - 1]) && chance (sc.density * cx))
                     p[i] = rng.nextBool() ? 's' : 'k';
                 continue;
             }
-            if (cx > 0.0f && isDum (next) && ! isSmall (next) && chance (sc.pickup * (0.4f + cx)))
+            if (isDum (next) && ! isSmall (next) && chance (sc.pickup * (0.4f + cx)))
             {
-                p[i] = 'k';                         // ka-DUM
+                p[i] = 'k';                         // ka-DUM (the eshare)
                 continue;
             }
-            if (! chance (sc.density * cx * (onPulse (i) ? 1.0f : 0.55f)))
+            const bool persian = sc.ornament == 1;  // Persian: the in-between steps are as busy as the beats
+            if (! chance (sc.density * cx * (onPulse (i) || persian ? 1.0f : 0.55f)))
                 continue;
-            if (sc.ornament == 1)
+            if (persian)
             {
-                const float r = rng.nextFloat();     // Persian: bak, the other hand, now and then a peleng
+                const float r = rng.nextFloat();
                 p[i] = r < 0.55f ? 't' : r < 0.82f ? 'k' : 'p';
             }
             else
@@ -313,18 +341,18 @@ private:
         }
     }
 
+    /** Every second cycle: a few slaps, a short roll into a beat group, the daf's riz. */
     void vary (Cycle& cy, float cx)
     {
         auto* p = cy.p[0];
         for (int i = 1; i < len; ++i)
             if (p[i] == 'T' && ! start[i] && chance (sc.slap * (0.5f + cx)))
                 p[i] = 'S';
-        // A short roll into a beat group (or into the next cycle).
         for (int g = 1; g <= len; ++g)
             if ((g == len || start[g]) && (p[g - 1] == '.' || isSmall (p[g - 1])) && chance (sc.roll * (0.3f + cx)))
                 p[g - 1] = 'R';
         if (sc.ornament == 1 && cy.p[2][len - 1] == '.' && chance (sc.roll * cx))
-            cy.p[2][len - 1] = 'R';                 // the daf's riz
+            cy.p[2][len - 1] = 'R';
     }
 
     //==========================================================================
@@ -593,10 +621,20 @@ Stroke KarvanDrum::strokeNotes (const PatternData& d, const Setup& s, int part, 
         return -1;
     };
 
+    // A sound the kit has no note for plays the closest one it has (eshare, peleng, slap -> bak -> tom),
+    // so a kit with only a few sounds still plays every stroke.
+    auto playable = [&] (int a)
+    {
+        int note = noteFor (a);
+        if (note < 0 && (a == 2 || a == 3 || a == 4)) note = noteFor (1);
+        if (note < 0 && a >= 1 && a <= 4)             note = noteFor (a == 1 ? 2 : 0);
+        return note;
+    };
+
     auto add = [&] (char letter, double start, float v, double length)
     {
         const int a = articulationFor (inst, letter);
-        const int note = noteFor (a);
+        const int note = playable (a);
         if (note < 0 || st.count >= kMaxHits) return;
         auto& h = st.hits[(size_t) st.count++];
         const float vary = (noise (step, 97 + part * 13 + st.count) - 0.5f) * 36.0f * s.humanize;
@@ -938,9 +976,9 @@ void KarvanDrum::loadState (const juce::XmlElement& e)
     selectedPattern = juce::jlimit (0, kPatterns - 1, e.getIntAttribute ("selected", 0));
     muted         = e.getBoolAttribute ("muted", false);
     velocity      = juce::jlimit (1, 127, e.getIntAttribute ("velocity", 110));
-    accent        = (float) juce::jlimit (0.0, 1.0, e.getDoubleAttribute ("accent", 0.5));
+    accent        = (float) juce::jlimit (0.0, 1.0, e.getDoubleAttribute ("accent", 0.0));
     ornaments     = (float) juce::jlimit (0.0, 1.0, e.getDoubleAttribute ("ornaments", 1.0));
-    humanize      = (float) juce::jlimit (0.0, 1.0, e.getDoubleAttribute ("humanize", 0.15));
+    humanize      = (float) juce::jlimit (0.0, 1.0, e.getDoubleAttribute ("humanize", 0.0));
     roll          = juce::jlimit (4, 16, e.getIntAttribute ("roll", 8));
     splitChannels = e.getBoolAttribute ("split", false);
     const auto lv = juce::StringArray::fromTokens (e.getStringAttribute ("levels", "1,1,1,1,1"), ",", {});
