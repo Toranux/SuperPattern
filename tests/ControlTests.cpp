@@ -373,17 +373,17 @@ void testKarvan()
         <Instrument number="4"><LowNote>90</LowNote><HighNote>90</HighNote><Layers><Layer number="1"><SampleName>IRN_ZARB 7</SampleName></Layer></Layers></Instrument>
         </Instruments></Program></MPCVObject>)");
     call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"import_mpc_program","arguments":{"file":")")
-                                 + xpm.getFullPathName() + R"(","instrument":"tombak"}})");
+                                 + xpm.getFullPathName().replace ("\\", "\\\\") + R"(","instrument":"tombak"}})");
     CHECK (k->soundNotes (tombak, 0) == std::vector<int> ({ 62, 63 }) && k->soundNotes (tombak, karvan::kRoll) == std::vector<int> ({ 69 }));
     xpm.deleteFile();
 
     // A kit file round trip.
     const auto kitFile = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("karvan_test.karvankit");
     call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"save_kit","arguments":{"name":"Test","file":")")
-                                 + kitFile.getFullPathName() + R"("}})");
+                                 + kitFile.getFullPathName().replace ("\\", "\\\\") + R"("}})");
     k->resetNotes();
     call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"load_kit","arguments":{"file":")")
-                                 + kitFile.getFullPathName() + R"("}})");
+                                 + kitFile.getFullPathName().replace ("\\", "\\\\") + R"("}})");
     CHECK (k->soundNotes (tombak, karvan::kRoll) == std::vector<int> ({ 69 }) && k->soundNotes (tombak, 0) == std::vector<int> ({ 62, 63 }));
     kitFile.deleteFile();
 
@@ -910,6 +910,16 @@ void testBridge()
 }
 } // namespace
 
+/** Runs one test and names it, so a crash or an exception shows where it happened (stderr is not buffered). */
+static void run (const char* name, void (*test)())
+{
+    std::cerr << "- " << name << std::endl;
+    try { test(); }
+    catch (const control::ApiError& e) { ++failures; std::cerr << "FAILED: " << name << " threw " << e.message << "\n"; }
+    catch (const std::exception& e) { ++failures; std::cerr << "FAILED: " << name << " threw " << e.what() << "\n"; }
+    catch (...) { ++failures; std::cerr << "FAILED: " << name << " threw an unknown exception\n"; }
+}
+
 int main()
 {
     const auto settingsDir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("SuperPatternTestSettings2");
@@ -926,22 +936,22 @@ int main()
 
     juce::ScopedJuceInitialiser_GUI juce;
 
-    testCatalog();
-    testDeviceTypesDescribeEverything();
-    testRack();
-    testDrumPatterns();
-    testMelody();
-    testMono();
-    testChord();
-    testKarvan();
-    testKarvanMelody();
-    testTransportAndSettings();
-    testTimelineAndExport();
-    testProjectAndBatch();
-    testUndoAndUnsavedChanges();
-    testServer();
-    testBridge();
-    testAiSideIsUpToDate();
+    run ("testCatalog", testCatalog);
+    run ("testDeviceTypesDescribeEverything", testDeviceTypesDescribeEverything);
+    run ("testRack", testRack);
+    run ("testDrumPatterns", testDrumPatterns);
+    run ("testMelody", testMelody);
+    run ("testMono", testMono);
+    run ("testChord", testChord);
+    run ("testKarvan", testKarvan);
+    run ("testKarvanMelody", testKarvanMelody);
+    run ("testTransportAndSettings", testTransportAndSettings);
+    run ("testTimelineAndExport", testTimelineAndExport);
+    run ("testProjectAndBatch", testProjectAndBatch);
+    run ("testUndoAndUnsavedChanges", testUndoAndUnsavedChanges);
+    run ("testServer", testServer);
+    run ("testBridge", testBridge);
+    run ("testAiSideIsUpToDate", testAiSideIsUpToDate);
 
     if (failures == 0)
         std::cout << "All SuperPattern control tests passed.\n";
