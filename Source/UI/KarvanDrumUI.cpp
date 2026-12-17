@@ -769,7 +769,8 @@ void KarvanDrumBody::showSounds (const juce::String& status)
     {
         // Close the panel first: the file dialog would close it anyway.
         if (soundsBox != nullptr) soundsBox->dismiss();
-        juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<KarvanDrumBody> (this), what]
+        juce::Component::SafePointer<KarvanDrumBody> safe (this);
+        juce::MessageManager::callAsync ([safe, what]
         {
             if (safe == nullptr) return;
             if (what == 0) safe->importKit();

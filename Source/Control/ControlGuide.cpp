@@ -97,7 +97,7 @@ devices to the rack, writing patterns into them, and playing them. Everything th
 Each device also has: `channel` (MIDI channel 1-16), `bypass` (off), `running` (play on its own), `muted`, and a set of
 sound-shaping settings (gate = note length, velocities, shuffle ...). `update_device` changes them.
 
-## Making a loop (typical flow)
+)GUIDE" R"GUIDE(## Making a loop (typical flow)
 1. `get_status` to see tempo and routing. `list_midi_ports` if you need to point the output somewhere (`update_settings` -> `outputDevice`).
 2. `add_device` (type, name). Put different instruments on different `channel`s, one per synth.
 3. `set_pattern` with the notes. Use `batch` to do several calls at once.
