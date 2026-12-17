@@ -910,6 +910,16 @@ void testBridge()
 }
 } // namespace
 
+/** Runs one test and names it, so a crash or an exception shows where it happened (stderr is not buffered). */
+static void run (const char* name, void (*test)())
+{
+    std::cerr << "- " << name << std::endl;
+    try { test(); }
+    catch (const control::ApiError& e) { ++failures; std::cerr << "FAILED: " << name << " threw " << e.message << "\n"; }
+    catch (const std::exception& e) { ++failures; std::cerr << "FAILED: " << name << " threw " << e.what() << "\n"; }
+    catch (...) { ++failures; std::cerr << "FAILED: " << name << " threw an unknown exception\n"; }
+}
+
 int main()
 {
     const auto settingsDir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("SuperPatternTestSettings2");
@@ -926,22 +936,22 @@ int main()
 
     juce::ScopedJuceInitialiser_GUI juce;
 
-    testCatalog();
-    testDeviceTypesDescribeEverything();
-    testRack();
-    testDrumPatterns();
-    testMelody();
-    testMono();
-    testChord();
-    testKarvan();
-    testKarvanMelody();
-    testTransportAndSettings();
-    testTimelineAndExport();
-    testProjectAndBatch();
-    testUndoAndUnsavedChanges();
-    testServer();
-    testBridge();
-    testAiSideIsUpToDate();
+    run ("testCatalog", testCatalog);
+    run ("testDeviceTypesDescribeEverything", testDeviceTypesDescribeEverything);
+    run ("testRack", testRack);
+    run ("testDrumPatterns", testDrumPatterns);
+    run ("testMelody", testMelody);
+    run ("testMono", testMono);
+    run ("testChord", testChord);
+    run ("testKarvan", testKarvan);
+    run ("testKarvanMelody", testKarvanMelody);
+    run ("testTransportAndSettings", testTransportAndSettings);
+    run ("testTimelineAndExport", testTimelineAndExport);
+    run ("testProjectAndBatch", testProjectAndBatch);
+    run ("testUndoAndUnsavedChanges", testUndoAndUnsavedChanges);
+    run ("testServer", testServer);
+    run ("testBridge", testBridge);
+    run ("testAiSideIsUpToDate", testAiSideIsUpToDate);
 
     if (failures == 0)
         std::cout << "All SuperPattern control tests passed.\n";
