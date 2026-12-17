@@ -93,4 +93,186 @@ void styleKnob (juce::Slider& s, double lo, double hi, double step, const juce::
 }
 
 juce::String utf8 (const char* s) { return juce::String::fromUTF8 (s); }
+//==============================================================================
+namespace group
+{
+juce::Rectangle<int> take (juce::Rectangle<int>& row, int innerWidth, const juce::String& title,
+                           std::vector<Box>& out, bool fromRight, int gap)
+{
+    const int w = juce::jmin (row.getWidth(), innerWidth + 2 * pad);
+    auto box = fromRight ? row.removeFromRight (w) : row.removeFromLeft (w);
+    if (fromRight) row.removeFromRight (gap);
+    else           row.removeFromLeft (gap);
+    out.push_back ({ box, title });
+    return box.withTrimmedTop (titleHeight + 1).reduced (pad, 0).withTrimmedBottom (pad);
+}
+
+void paint (juce::Graphics& g, const std::vector<Box>& boxes)
+{
+    for (const auto& b : boxes)
+    {
+        const auto r = b.bounds.toFloat();
+        g.setColour (col::panel);
+        g.fillRoundedRectangle (r, 5.0f);
+        g.setColour (col::panelHi);
+        g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
+        g.setColour (col::dim);
+        g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+        g.drawText (b.title, b.bounds.withHeight (titleHeight + 2).withTrimmedLeft (pad + 2).withTrimmedTop (1),
+                    juce::Justification::centredLeft, false);
+    }
+}
+} // namespace group
+
+//==============================================================================
+namespace inset
+{
+namespace
+{
+    constexpr int tileW = 512, tileH = 64;   // both textures repeat seamlessly at this size
+
+    /** Dark brushed metal: noise smeared along x, with a slightly different shade per line. */
+    juce::Image makeMetal (float base)
+    {
+        juce::Image img (juce::Image::RGB, tileW, tileH, false);
+        juce::Random rnd (1234);
+        std::vector<float> line (tileW), smooth (tileW);
+        constexpr int blur = 24;
+        for (int y = 0; y < tileH; ++y)
+        {
+            for (auto& v : line)
+                v = rnd.nextFloat();
+            // Box blur with wrap-around, so the tile repeats without a seam.
+            float acc = 0.0f;
+            for (int i = -blur; i <= blur; ++i)
+                acc += line[(size_t) ((i + tileW) % tileW)];
+            for (int x = 0; x < tileW; ++x)
+            {
+                smooth[(size_t) x] = acc / (2 * blur + 1);
+                acc += line[(size_t) ((x + blur + 1) % tileW)] - line[(size_t) ((x - blur + tileW) % tileW)];
+            }
+            const float lineShade = (rnd.nextFloat() - 0.5f) * 0.05f;
+            for (int x = 0; x < tileW; ++x)
+            {
+                const float grain = (smooth[(size_t) x] - 0.5f) * 0.28f + (rnd.nextFloat() - 0.5f) * 0.03f;
+                const float v = juce::jlimit (0.0f, 1.0f, base + lineShade + grain);
+                img.setPixelAt (x, y, juce::Colour::fromFloatRGBA (v * 0.96f, v * 0.99f, v * 1.06f, 1.0f));
+            }
+        }
+        return img;
+    }
+
+    /** Wood: wavy grain lines with fine fibres, from `dark` to `light`. */
+    juce::Image makeWood (juce::Colour dark, juce::Colour light)
+    {
+        juce::Image img (juce::Image::RGB, tileW, tileH, false);
+        juce::Random rnd (99);
+        const auto twoPi = juce::MathConstants<float>::twoPi;
+        std::vector<float> fibre ((size_t) (tileW * tileH));
+        for (auto& f : fibre)
+            f = rnd.nextFloat();
+        for (int y = 0; y < tileH; ++y)
+            for (int x = 0; x < tileW; ++x)
+            {
+                const float fx = (float) x / tileW;
+                const float fy = (float) y / tileH;
+                // Gentle waves and uneven line spacing. Every period divides the tile, so it
+                // repeats without a seam.
+                const float wave = 1.2f * std::sin (twoPi * (fx + fy)) + 0.6f * std::sin (twoPi * fx * 3.0f);
+                const float phase = ((float) y + wave) / 8.0f + 0.3f * std::sin (twoPi * fy * 3.0f)
+                                  + 0.15f * std::sin (twoPi * (fx * 2.0f + fy * 5.0f));
+                const float ring = std::pow (0.5f + 0.5f * std::sin (twoPi * phase), 4.0f);
+                float f = 0.0f;   // long fibres: noise averaged along x
+                for (int k = 0; k < 20; ++k)
+                    f += fibre[(size_t) (y * tileW + (x + k) % tileW)];
+                f = f / 20.0f - 0.5f;
+                const float v = juce::jlimit (0.0f, 1.0f, 0.5f - 0.28f * ring + f * 1.1f);
+                img.setPixelAt (x, y, dark.interpolatedWith (light, v));
+            }
+        return img;
+    }
+
+
+    const juce::Image& texture (Surface s)
+    {
+        static const juce::Image graphite = makeMetal (0.15f);
+        static const juce::Image steel = makeMetal (0.245f);
+        static const juce::Image aluminium = makeMetal (0.37f);
+        static const juce::Image wood = makeWood (juce::Colour (0xff2e1d13), juce::Colour (0xff5b3a24));
+        static const juce::Image ebony = makeWood (juce::Colour (0xff0d0907), juce::Colour (0xff2b211b));
+        switch (s)
+        {
+            case Surface::graphite:  return graphite;
+            case Surface::aluminium: return aluminium;
+            case Surface::wood:      return wood;
+            case Surface::ebony:     return ebony;
+            default:                 return steel;
+        }
+    }
+}
+
+void fillSurface (juce::Graphics& g, juce::Rectangle<float> r, Surface surface, float cornerSize)
+{
+    // Offset by the position so two areas don't show the same grain.
+    g.setFillType (juce::FillType (texture (surface), juce::AffineTransform::translation (r.getX() * 3.0f, r.getY())));
+    g.fillRoundedRectangle (r, cornerSize);
+}
+
+juce::Rectangle<int> content (juce::Rectangle<int> box)
+{
+    return box.withTrimmedTop (titleHeight + 1).reduced (pad, 0).withTrimmedBottom (pad);
+}
+
+void paint (juce::Graphics& g, const std::vector<Box>& boxes, juce::Colour accent)
+{
+    for (const auto& b : boxes)
+    {
+        const auto r = b.bounds.toFloat();
+        const bool plate = b.surface != Surface::dark;
+        const bool woody = b.surface == Surface::wood || b.surface == Surface::ebony;
+        if (plate)
+        {
+            fillSurface (g, r, b.surface, 5.0f);
+            // Light from above: a brighter top, a darker bottom, a light top edge, a dark outline.
+            g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.07f), 0.0f, r.getY(),
+                                                     juce::Colours::black.withAlpha (0.2f), 0.0f, r.getBottom(), false));
+            g.fillRoundedRectangle (r, 5.0f);
+            g.setColour (juce::Colours::black.withAlpha (0.6f));
+            g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
+            g.setColour (juce::Colours::white.withAlpha (woody ? 0.10f : b.surface == Surface::aluminium ? 0.24f : 0.16f));
+            g.fillRect (r.getX() + 5.0f, r.getY() + 1.0f, r.getWidth() - 10.0f, 1.0f);
+        }
+        else
+        {
+            g.setColour (juce::Colour (0xff16181e));
+            g.fillRoundedRectangle (r, 5.0f);
+            // Recessed: a shadow along the top inside, a faint light edge along the bottom.
+            g.setColour (juce::Colours::black.withAlpha (0.35f));
+            g.fillRect (r.getX() + 4.0f, r.getY() + 1.0f, r.getWidth() - 8.0f, 2.0f);
+            g.setColour (col::panelHi);
+            g.drawRoundedRectangle (r.reduced (0.5f), 5.0f, 1.0f);
+            g.setColour (juce::Colours::white.withAlpha (0.05f));
+            g.fillRect (r.getX() + 5.0f, r.getBottom() - 1.0f, r.getWidth() - 10.0f, 1.0f);
+        }
+
+        const auto title = b.bounds.withHeight (titleHeight + 2).withTrimmedLeft (pad + 1).withTrimmedTop (1);
+        g.setColour (accent);
+        g.fillEllipse ((float) title.getX(), (float) title.getCentreY() - 2.5f, 5.0f, 5.0f);
+        g.setFont (juce::FontOptions (9.5f, juce::Font::bold));
+        const auto text = title.withTrimmedLeft (9);
+        if (plate)
+        {
+            // Engraved: a dark shadow under light text.
+            g.setColour (juce::Colours::black.withAlpha (0.7f));
+            g.drawText (b.title, text.translated (0, 1), juce::Justification::centredLeft, false);
+            g.setColour (woody ? juce::Colour (0xffeedcc0) : juce::Colour (0xffd2d8e2));
+        }
+        else
+        {
+            g.setColour (col::text.withAlpha (0.75f));
+        }
+        g.drawText (b.title, text, juce::Justification::centredLeft, false);
+    }
+}
+} // namespace inset
 } // namespace sp::ui

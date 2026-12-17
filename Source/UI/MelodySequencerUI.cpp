@@ -459,7 +459,7 @@ void FileDragArea::paint (juce::Graphics& g)
     auto r = getLocalBounds().toFloat().reduced (1.0f);
     g.setColour (col::panelHi);
     g.fillRoundedRectangle (r, 4.0f);
-    g.setColour (col::melody.withAlpha (0.6f));
+    g.setColour (colour.withAlpha (0.6f));
     g.drawRoundedRectangle (r.reduced (1.0f), 4.0f, 1.0f);
     g.setColour (col::text);
     g.setFont (juce::FontOptions (12.0f, juce::Font::bold));
@@ -479,6 +479,8 @@ void FileDragArea::mouseDrag (const juce::MouseEvent& e)
 // Body
 MelodySequencerBody::MelodySequencerBody (SuperPatternProcessor& p, MelodySequencer& d)
     : proc (p), seq (d),
+      patternSelector (d.selectedPattern, d.pendingPattern, d.muted,
+                       [&d] (int i) { d.requestPattern (i); }, col::melody, col::warm),
       rhythmRing (d, RhythmRing::Kind::Rhythm), tiesRing (d, RhythmRing::Kind::Ties),
       harmony (p, d), pad (p, d),
       dragArea ([this]
@@ -490,29 +492,8 @@ MelodySequencerBody::MelodySequencerBody (SuperPatternProcessor& p, MelodySequen
 {
     auto onLooks = [this] { refresh (blinkState); };
 
-    muteBtn.setClickingTogglesState (true);
-    muteBtn.setColour (juce::TextButton::buttonOnColourId, col::melody);
-    muteBtn.setTooltip ("Pattern playback on/off (mutes the pattern, the sequencer keeps running)");
-    muteBtn.onClick = [this] { seq.muted = ! muteBtn.getToggleState(); };
-    addAndMakeVisible (muteBtn);
-
-    styleLabel (patLbl, "PATTERN");
-    addAndMakeVisible (patLbl);
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        patternBtns[i].setButtonText (juce::String (i + 1));
-        patternBtns[i].setColour (juce::TextButton::buttonOnColourId, col::melody);
-        patternBtns[i].onClick = [this, i] { seq.requestPattern (bank * kPerBank + i); refresh (blinkState); };
-        addAndMakeVisible (patternBtns[i]);
-    }
-    for (int i = 0; i < kBanks; ++i)
-    {
-        bankBtns[i].setButtonText (juce::String::charToString ((juce::juce_wchar) ('A' + i)));
-        bankBtns[i].setColour (juce::TextButton::buttonOnColourId, col::warm);
-        bankBtns[i].onClick = [this, i] { bank = i; refresh (blinkState); };
-        addAndMakeVisible (bankBtns[i]);
-    }
-    bank = seq.selectedPattern.load() / kPerBank;
+    patternSelector.onChange = [this] { refresh (blinkState); };
+    addAndMakeVisible (patternSelector);
 
     // Rings
     rhythmRing.setTooltip ("Rhythm: drag up/down for more or fewer notes, sideways to turn the pattern. "
@@ -565,7 +546,6 @@ MelodySequencerBody::MelodySequencerBody (SuperPatternProcessor& p, MelodySequen
     // Tonality
     styleLabel (tonalityLbl, "TONALITY");
     tonalityLbl.setJustificationType (juce::Justification::centredLeft);
-    addAndMakeVisible (tonalityLbl);
     for (int k = 0; k < 12; ++k)
         keyBox.addItem (juce::MidiMessage::getMidiNoteName (k, true, false, 3), k + 1);
     keyBox.onChange = [this, onLooks] { seq.key = keyBox.getSelectedId() - 1; octaveSlider.updateText(); onLooks(); };
@@ -598,7 +578,7 @@ MelodySequencerBody::MelodySequencerBody (SuperPatternProcessor& p, MelodySequen
     }
 
     // Arpeggio and harmony
-    styleLabel (arpLbl, "ARPEGGIO");   addAndMakeVisible (arpLbl);
+    styleLabel (arpLbl, "ARPEGGIO");
     for (int i = 0; i < kMaxArp; ++i)
     {
         arpBtns[i].setButtonText (i == 0 ? juce::String ("Off") : juce::String (i + 1));
@@ -613,6 +593,10 @@ MelodySequencerBody::MelodySequencerBody (SuperPatternProcessor& p, MelodySequen
     arpModeBox.onChange = [this, onLooks] { pattern().arpMode = arpModeBox.getSelectedId() - 1; onLooks(); };
     addAndMakeVisible (arpModeBox);
     styleLabel (harmonyLbl, "NOTES FROM");  addAndMakeVisible (harmonyLbl);
+
+    // These sit on the metal boxes: brighter than the usual label colour.
+    for (auto* l : { &keyLbl, &octLbl, &harmonyLbl })
+        l->setColour (juce::Label::textColourId, col::text.withAlpha (0.85f));
     for (int i = 0; i < kNumHarmony; ++i)
         harmonyBox.addItem (kHarmonyNames[i], i + 1);
     harmonyBox.onChange = [this, onLooks] { pattern().harmony = harmonyBox.getSelectedId() - 1; onLooks(); };
@@ -722,19 +706,9 @@ juce::String MelodySequencerBody::fileName (int p) const
 void MelodySequencerBody::refresh (int blink)
 {
     blinkState = blink;
-    const int p = seq.selectedPattern.load();
-    const int pending = seq.pendingPattern.load();
     auto& pat = pattern();
 
-    muteBtn.setToggleState (! seq.muted.load(), juce::dontSendNotification);
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        const int idx = bank * kPerBank + i;
-        const bool isPending = idx == pending && (blink / 8) % 2 == 0;
-        patternBtns[i].setToggleState (idx == p || isPending, juce::dontSendNotification);
-    }
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setToggleState (i == bank, juce::dontSendNotification);
+    patternSelector.refresh (blink);
 
     for (int i = 0; i < 4; ++i)
         barBtns[i].setToggleState (pat.bars.load() == kBarChoices[i], juce::dontSendNotification);
@@ -837,19 +811,23 @@ void MelodySequencerBody::paint (juce::Graphics& g)
 {
     g.setColour (col::panelHi.withAlpha (0.35f));
     g.fillRoundedRectangle (juce::Rectangle<float> (8, 8, (float) getWidth() - 16, 130), 6.0f);
+    inset::paint (g, boxes, col::melody);
 }
 
 void MelodySequencerBody::resized()
 {
-    const int top = 14;
-    muteBtn.setBounds (16, top, 80, 26);
-    patLbl.setBounds (106, top - 4, 126, 14);
-    for (int i = 0; i < kPerBank; ++i)
-        patternBtns[i].setBounds (106 + (i % 4) * 32, top + 12 + (i / 4) * 30, 30, 28);
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setBounds (106 + i * 32, top + 74, 30, 22);
+    // A few related controls sit in inset boxes: PATTERN, TONALITY and ARPEGGIO.
+    boxes.clear();
+    const int top = 14, boxY = 10, boxH = 122;
+    auto addBox = [&] (int x, int w, const char* title, inset::Surface surface = inset::Surface::dark)
+    {
+        boxes.push_back ({ { x, boxY, w, boxH }, title, surface });
+        return inset::content (boxes.back().bounds);
+    };
 
-    int x = 246;
+    patternSelector.setBounds (addBox (14, 2 * inset::pad + PatternSelector::innerWidth, "PATTERN"));
+
+    int x = 250;
     rhythmRing.setBounds (x, top - 2, 104, 104);
     rhythmLbl.setBounds (x, top + 104, 104, 14);
     x += 114;
@@ -865,27 +843,29 @@ void MelodySequencerBody::resized()
         ringBtns[i].setBounds (x + i * 62, top + 58, 60, 24);
     resLbl.setBounds (x, top + 86, 40, 24);
     resolutionBox.setBounds (x + 42, top + 86, 82, 24);
-    x += 140;
+    x += 136;
 
-    tonalityLbl.setBounds (x, top - 4, 100, 14);
-    keyLbl.setBounds (x, top + 12, 30, 24);
-    keyBox.setBounds (x + 32, top + 12, 64, 24);
-    octLbl.setBounds (x + 104, top + 12, 44, 24);
-    octaveSlider.setBounds (x + 150, top + 12, 168, 24);
     const int mw = 45;
+    auto ton = addBox (x, 2 * inset::pad + 7 * mw - 3, "TONALITY", inset::Surface::aluminium);
+    const int tx = ton.getX(), ty0 = ton.getY() + 1;
+    keyLbl.setBounds (tx, ty0, 30, 24);
+    keyBox.setBounds (tx + 32, ty0, 64, 24);
+    octLbl.setBounds (tx + 104, ty0, 44, 24);
+    octaveSlider.setBounds (tx + 150, ty0, ton.getRight() - tx - 150, 24);
     for (int i = 0; i < 7; ++i)
-        modeBtns[i].setBounds (x + i * mw, top + 44, mw - 3, 26);
+        modeBtns[i].setBounds (tx + i * mw, ty0 + 32, mw - 3, 26);
     for (int i = 7; i <= kNumModes; ++i)
-        modeBtns[i].setBounds (x + (i - 7) * mw, top + 74, i == kAtonal ? mw + 9 : mw - 3, 26);
-    x += 7 * mw + 18;
+        modeBtns[i].setBounds (tx + (i - 7) * mw, ty0 + 62, i == kAtonal ? mw + 9 : mw - 3, 26);
+    x += 2 * inset::pad + 7 * mw - 3 + 12;
 
-    arpLbl.setBounds (x, top - 4, 150, 14);
-    arpBtns[0].setBounds (x, top + 12, 33, 26);
+    auto arp = addBox (x, 2 * inset::pad + 158, "ARPEGGIO", inset::Surface::graphite);
+    const int ax = arp.getX(), ay = arp.getY() + 1;
+    arpBtns[0].setBounds (ax, ay, 33, 26);
     for (int i = 1; i < kMaxArp; ++i)
-        arpBtns[i].setBounds (x + 4 + i * 31, top + 12, 29, 26);
-    arpModeBox.setBounds (x, top + 42, 158, 24);
-    harmonyLbl.setBounds (x, top + 70, 158, 14);
-    harmonyBox.setBounds (x, top + 86, 158, 24);
+        arpBtns[i].setBounds (ax + 4 + i * 31, ay, 29, 26);
+    arpModeBox.setBounds (ax, ay + 32, 158, 24);
+    harmonyLbl.setBounds (ax, ay + 58, 158, 14);
+    harmonyBox.setBounds (ax, ay + 74, 158, 24);
 
     // Harmony strip and pad share their x axis so the chords sit above their bars.
     const int hy = 148;

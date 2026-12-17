@@ -1,4 +1,7 @@
 #include "PluginEditor.h"
+#include "Control/ControlServer.h"
+#include "UI/AiSettingsPanel.h"
+#include "KarvanPhrases.h"
 
 using namespace sp::ui;
 
@@ -28,7 +31,7 @@ void SuperPatternEditor::RackContent::paint (juce::Graphics& g)
 
 //==============================================================================
 SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
-    : AudioProcessorEditor (&p), proc (p)
+    : AudioProcessorEditor (&p), proc (p), timelinePanel (p)
 {
     setLookAndFeel (&lnf);
 
@@ -41,6 +44,15 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     projectLbl.setColour (juce::Label::textColourId, col::text);
     projectLbl.setMinimumHorizontalScale (0.7f);
     addAndMakeVisible (projectLbl);
+
+    undoBtn.setButtonText (utf8 ("\xe2\x86\xb6  Undo"));
+    undoBtn.setTooltip ("Undo the last change (Cmd/Ctrl+Z)");
+    undoBtn.onClick = [this] { undo(); };
+    addAndMakeVisible (undoBtn);
+    redoBtn.setButtonText (utf8 ("Redo  \xe2\x86\xb7"));
+    redoBtn.setTooltip ("Redo (Cmd/Ctrl+Shift+Z)");
+    redoBtn.onClick = [this] { redo(); };
+    addAndMakeVisible (redoBtn);
 
     // ---- Toolbar row 1 -----------------------------------------------------------
     addBtn.setButtonText (utf8 ("+  ADD DEVICE  \xe2\x96\xbe"));
@@ -74,13 +86,13 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     bpmSlider.onValueChange = [this] { proc.internalBpm = (float) bpmSlider.getValue(); };
     addAndMakeVisible (bpmSlider);
 
-    statusLbl.setJustificationType (juce::Justification::centredRight);
+    statusLbl.setJustificationType (juce::Justification::centredLeft);
     statusLbl.setFont (juce::FontOptions (13.0f, juce::Font::bold));
     statusLbl.setColour (juce::Label::textColourId, col::text);
     addAndMakeVisible (statusLbl);
 
     // ---- Toolbar row 2 -----------------------------------------------------------
-    styleLabel (outLbl, "MIDI OUT");  addAndMakeVisible (outLbl);
+    styleLabel (outLbl, "MIDI OUT");   // the toolbar box shows the title
     outBox.setTooltip ("Where notes are sent. For MPC Beats use the IAC Driver bus.");
     outBox.onChange = [this]
     {
@@ -91,7 +103,7 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     };
     addAndMakeVisible (outBox);
 
-    styleLabel (syncLbl, "SYNC IN");  addAndMakeVisible (syncLbl);
+    styleLabel (syncLbl, "SYNC IN");
     syncBox.setTooltip ("Follow MIDI clock (Start / Stop) from this port. In MPC: Sync Output = MIDI Clock.");
     syncBox.onChange = [this]
     {
@@ -108,6 +120,17 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     hostBtn.setTooltip ("Also send notes to the host's plugin MIDI out. In MPC this goes to the selected track - keep it off.");
     hostBtn.onClick = [this] { proc.hostOutEnabled = hostBtn.getToggleState(); };
     addAndMakeVisible (hostBtn);
+
+    timelineBtn.setTooltip ("Arrange the song: a track per device at the bottom chooses which pattern plays when");
+    timelineBtn.onClick = [this]
+    {
+        const bool on = timelineBtn.getToggleState();
+        if (on)
+            proc.seedEmptyTracks();
+        proc.timelineEnabled = on;
+        setTimelineShown (on);
+    };
+    addAndMakeVisible (timelineBtn);
 
     collapseAllBtn.onClick = [this] { for (auto& c : deviceComps) c->setCollapsed (true); };
     expandAllBtn.onClick   = [this] { for (auto& c : deviceComps) c->setCollapsed (false); };
@@ -129,9 +152,31 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
     populateOutBox();
     populateSyncBox();
 
-    setResizable (true, true);
-    setResizeLimits (1240, 420, 2600, 2000);
-    setSize (1240, 820);
+    // ---- Timeline -----------------------------------------------------------------
+    timelinePanel.onHeightDragged = [this] (int h)
+    {
+        proc.timelineHeight = timelineHeightFor (h);
+        resized();
+    };
+    addChildComponent (timelinePanel);
+
+    // The standalone window is a native OS window (resized from its edges, with maximise),
+    // see StandaloneApp.cpp. Plugin hosts get the corner grip as well.
+    timelineShown = proc.timelineEnabled.load();
+    timelineBtn.setToggleState (timelineShown, juce::dontSendNotification);
+    timelinePanel.setVisible (timelineShown);
+
+    // The last size is restored. Read it first: setResizeLimits() already resizes the editor.
+    const int wantedWidth = juce::jmax (minWidth, proc.editorWidth);
+    const int wantedHeight = juce::jmax (minHeight, proc.editorHeight);
+    setResizable (true, proc.wrapperType != juce::AudioProcessor::wrapperType_Standalone);
+    setResizeLimits (minWidth, minHeight, 16384, 16384);
+    setSize (wantedWidth, wantedHeight);
+    rememberSize = true;
+
+    // Cmd/Ctrl+Z in the standalone window (a plugin leaves the keys to its host).
+    setWantsKeyboardFocus (proc.wrapperType == juce::AudioProcessor::wrapperType_Standalone);
+    juce::Desktop::getInstance().addGlobalMouseListener (&editWatcher);
 
     syncRack();
     refreshToolbar();
@@ -140,6 +185,7 @@ SuperPatternEditor::SuperPatternEditor (SuperPatternProcessor& p)
 
 SuperPatternEditor::~SuperPatternEditor()
 {
+    juce::Desktop::getInstance().removeGlobalMouseListener (&editWatcher);
     deviceComps.clear();
     setLookAndFeel (nullptr);
 }
@@ -162,11 +208,15 @@ void SuperPatternEditor::showProjectMenu()
     juce::PopupMenu m;
     m.addItem ("New project", [this]
     {
-        juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::QuestionIcon, "New project",
-            "Remove all devices and start an empty project?", "New", "Cancel", this,
+        const bool unsaved = proc.hasUnsavedChanges();
+        juce::AlertWindow::showOkCancelBox (unsaved ? juce::MessageBoxIconType::WarningIcon : juce::MessageBoxIconType::QuestionIcon,
+            "New project",
+            unsaved ? "This project has changes that are not saved. Remove all devices and start an empty project? The changes will be lost."
+                    : "Remove all devices and start an empty project?",
+            "New", "Cancel", this,
             juce::ModalCallbackFunction::create ([this] (int r) { if (r == 1) { proc.newProject(); syncRack(); } }));
     });
-    m.addItem (utf8 ("Open\xe2\x80\xa6"), [this]
+    m.addItem (utf8 ("Open\xe2\x80\xa6"), [this] { confirmDiscard ("Open another project", [this]
     {
         projectChooser = std::make_unique<juce::FileChooser> ("Open SuperPattern project",
             proc.getProjectFile().existsAsFile() ? proc.getProjectFile().getParentDirectory()
@@ -178,7 +228,7 @@ void SuperPatternEditor::showProjectMenu()
                                          if (fc.getResult() != juce::File())
                                              openProject (fc.getResult());
                                      });
-    });
+    }); });
     m.addItem ("Save", [this] { saveProject(); });
     m.addItem (utf8 ("Save as\xe2\x80\xa6"), [this] { saveProjectAs(); });
 
@@ -193,7 +243,7 @@ void SuperPatternEditor::showProjectMenu()
         const bool exists = f.existsAsFile();
         m.addItem (juce::String (i + 1) + ".  " + f.getFileNameWithoutExtension()
                      + utf8 ("   \xe2\x80\x94  ") + f.getParentDirectory().getFileName() + (exists ? "" : "  (missing)"),
-                   true, f == proc.getProjectFile(), [this, f] { openProject (f); });
+                   true, f == proc.getProjectFile(), [this, f] { confirmDiscard ("Open another project", [this, f] { openProject (f); }); });
     }
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (projectBtn));
 }
@@ -250,12 +300,74 @@ void SuperPatternEditor::saveProjectAs()
 void SuperPatternEditor::showSettingsMenu()
 {
     juce::PopupMenu m;
+    if (SuperPatternProcessor::showAudioSettings != nullptr)
+    {
+        m.addItem (utf8 ("Audio / MIDI device settings\xe2\x80\xa6"), [] { if (SuperPatternProcessor::showAudioSettings) SuperPatternProcessor::showAudioSettings(); });
+        m.addSeparator();
+    }
     m.addSectionHeader ("Note preview");
     m.addItem ("Play note when a Select button is clicked", true, proc.previewOnSelect.load(),
                [this] { proc.previewOnSelect = ! proc.previewOnSelect.load(); });
     m.addItem ("Play note when the Note value changes", true, proc.previewOnNoteChange.load(),
                [this] { proc.previewOnNoteChange = ! proc.previewOnNoteChange.load(); });
+   #if SP_CONTROL_SERVER
+    m.addSeparator();
+    m.addItem (utf8 ("AI assistants (MCP)\xe2\x80\xa6"), true, sp::control::Server::isEnabled(), [this] { showAiSettings(); });
+   #endif
+    m.addSeparator();
+    m.addItem (utf8 ("About and credits\xe2\x80\xa6"), []
+    {
+        juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon,
+                                                "SuperPattern " + juce::String (JucePlugin_VersionString),
+                                                "By Toranux. Open source (GNU AGPL v3).\n\n" + juce::String (sp::karvan::mel::kLearnedFrom));
+    });
     m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (settingsBtn));
+}
+
+void SuperPatternEditor::showAiSettings()
+{
+    auto panel = std::make_unique<AiSettingsPanel>();
+    panel->setLookAndFeel (&lnf);
+    juce::CallOutBox::launchAsynchronously (std::move (panel), settingsBtn.getScreenBounds(), nullptr);
+}
+
+//==============================================================================
+void SuperPatternEditor::recordSoon (int delayMs)
+{
+    recordAt = juce::Time::getMillisecondCounter() + (juce::uint32) delayMs;
+}
+
+void SuperPatternEditor::undo()
+{
+    if (proc.undo())
+        syncRack();
+}
+
+void SuperPatternEditor::redo()
+{
+    if (proc.redo())
+        syncRack();
+}
+
+bool SuperPatternEditor::keyPressed (const juce::KeyPress& key)
+{
+    const auto cmd = juce::ModifierKeys::commandModifier;
+    if (key == juce::KeyPress ('z', cmd, 0))                                                        { undo(); return true; }
+    if (key == juce::KeyPress ('z', cmd | juce::ModifierKeys::shiftModifier, 0) || key == juce::KeyPress ('y', cmd, 0)) { redo(); return true; }
+    return false;
+}
+
+void SuperPatternEditor::confirmDiscard (const juce::String& action, std::function<void()> then)
+{
+    if (! proc.hasUnsavedChanges())
+    {
+        then();
+        return;
+    }
+    juce::AlertWindow::showOkCancelBox (juce::MessageBoxIconType::WarningIcon, "Unsaved changes",
+        "This project has changes that are not saved. " + action + " anyway? The changes will be lost.",
+        action, "Cancel", this,
+        juce::ModalCallbackFunction::create ([next = std::move (then)] (int r) { if (r == 1) next(); }));
 }
 
 void SuperPatternEditor::addDevice (const juce::String& typeId)
@@ -266,6 +378,8 @@ void SuperPatternEditor::addDevice (const juce::String& typeId)
             "The rack can hold " + juce::String (SuperPatternProcessor::kMaxDevices) + " devices.");
         return;
     }
+    if (proc.timelineEnabled.load())
+        proc.seedEmptyTracks();
     syncRack();
     // Scroll to the new device at the bottom.
     viewport.setViewPosition (0, juce::jmax (0, content.getHeight() - viewport.getHeight()));
@@ -385,17 +499,38 @@ void SuperPatternEditor::refreshToolbar()
       << running << " / " << (int) deviceComps.size() << " playing";
     statusLbl.setText (s, juce::dontSendNotification);
 
+    undoBtn.setEnabled (proc.canUndo());
+    redoBtn.setEnabled (proc.canRedo());
+
     const auto f = proc.getProjectFile();
-    projectLbl.setText (f == juce::File() ? "Untitled project" : f.getFileNameWithoutExtension(), juce::dontSendNotification);
+    projectLbl.setText ((f == juce::File() ? juce::String ("Untitled project") : f.getFileNameWithoutExtension())
+                          + (proc.isModified() ? utf8 (" \xe2\x80\xa2") : juce::String()),
+                        juce::dontSendNotification);
     projectLbl.setTooltip (f.getFullPathName());
 }
 
 void SuperPatternEditor::timerCallback()
 {
     ++blink;
+    // Record edits: soon after a click, and every 2 s for the rest (typing). Not while dragging.
+    const auto now = juce::Time::getMillisecondCounter();
+    if (! juce::ModifierKeys::currentModifiers.isAnyMouseButtonDown()
+        && ((recordAt != 0 && now >= recordAt) || now - lastRecord > 2000))
+    {
+        proc.checkpoint();
+        recordAt = 0;
+        lastRecord = now;
+    }
     if (proc.rackVersion.load() != seenRackVersion)
         syncRack();
     refreshToolbar();
+    if (proc.timelineEnabled.load() != timelineShown)   // e.g. a project was opened
+    {
+        timelineBtn.setToggleState (proc.timelineEnabled.load(), juce::dontSendNotification);
+        setTimelineShown (proc.timelineEnabled.load());
+    }
+    if (timelineShown)
+        timelinePanel.refresh();
     for (auto& c : deviceComps)
         c->refresh (blink);
 }
@@ -411,50 +546,94 @@ void SuperPatternEditor::paint (juce::Graphics& g)
 
     g.setColour (col::text);
     g.setFont (juce::FontOptions (20.0f, juce::Font::bold));
-    g.drawText ("SUPERPATTERN", 16, 12, 200, 30, juce::Justification::centredLeft);
+    g.drawText ("SUPERPATTERN", 16, 30, 160, 30, juce::Justification::centredLeft);
     g.setColour (col::accent);
     g.setFont (juce::FontOptions (11.0f));
-    g.drawText (utf8 ("MIDI pattern rack"), 16, 38, 200, 14, juce::Justification::centredLeft);
+    g.drawText (utf8 ("MIDI pattern rack"), 16, 56, 160, 14, juce::Justification::centredLeft);
+
+    group::paint (g, groups);
 }
 
 void SuperPatternEditor::resized()
 {
-    // Row 1: logo | project | add | play / stop | sync + bpm
-    auto row1 = juce::Rectangle<int> (0, 10, getWidth(), 40).reduced (12, 0);
-    row1.removeFromLeft (180);
-    projectBtn.setBounds (row1.removeFromLeft (120));
-    row1.removeFromLeft (6);
-    projectLbl.setBounds (row1.removeFromLeft (190));
-    row1.removeFromLeft (10);
-    addBtn.setBounds (row1.removeFromLeft (160));
-    row1.removeFromLeft (16);
-    playBtn.setBounds (row1.removeFromLeft (120));
-    row1.removeFromLeft (6);
-    stopBtn.setBounds (row1.removeFromLeft (120));
-    row1.removeFromLeft (16);
-    syncBtn.setBounds (row1.removeFromLeft (80));
-    row1.removeFromLeft (6);
-    bpmSlider.setBounds (row1.removeFromLeft (juce::jmin (180, row1.getWidth())).reduced (0, 4));
+    // Two rows of boxes on one grid: the boxes of both rows have the same column widths, so
+    // their edges line up. The logo spans both rows on the left.
+    //   TRANSPORT | TEMPO    | MIDI IN | MIDI OUT
+    //   PROJECT   | RACK     | OPTIONS | STATUS
+    groups.clear();
+    constexpr int boxH = 46, gap = 8, logoW = 168;
+    constexpr int c1 = 236, c2 = 290, c3 = 192, portW = 160;
+    const int used = 12 + logoW + c1 + c2 + c3 + 4 * 2 * group::pad + 3 * gap + 12;
+    const int c4 = juce::jlimit (250, 400, getWidth() - used);   // the last column takes spare room
 
-    // Row 2: routing | status | collapse / expand / settings
-    auto row2 = juce::Rectangle<int> (0, 60, getWidth(), 28).reduced (12, 0);
-    outLbl.setBounds (row2.removeFromLeft (62));
-    outBox.setBounds (row2.removeFromLeft (180));
-    row2.removeFromLeft (12);
-    syncLbl.setBounds (row2.removeFromLeft (56));
-    syncBox.setBounds (row2.removeFromLeft (180));
-    row2.removeFromLeft (6);
-    refreshBtn.setBounds (row2.removeFromLeft (30));
-    row2.removeFromLeft (12);
-    hostBtn.setBounds (row2.removeFromLeft (86));
-    settingsBtn.setBounds (row2.removeFromRight (100));
-    row2.removeFromRight (12);
-    expandAllBtn.setBounds (row2.removeFromRight (96));
-    row2.removeFromRight (6);
-    collapseAllBtn.setBounds (row2.removeFromRight (100));
-    row2.removeFromRight (12);
-    statusLbl.setBounds (row2);
+    auto row1 = juce::Rectangle<int> (12 + logoW, 6, getWidth() - 24 - logoW, boxH);
+    auto row2 = row1.translated (0, boxH + 6);
 
-    viewport.setBounds (getLocalBounds().withTrimmedTop (toolbarHeight));
+    auto transport = group::take (row1, c1, "TRANSPORT", groups, false, gap);
+    playBtn.setBounds (transport.removeFromLeft (116));
+    transport.removeFromLeft (6);
+    stopBtn.setBounds (transport);
+
+    auto tempo = group::take (row1, c2, "TEMPO", groups, false, gap);
+    syncBtn.setBounds (tempo.removeFromLeft (60));
+    tempo.removeFromLeft (6);
+    bpmSlider.setBounds (tempo);
+
+    auto in = group::take (row1, c3, "MIDI IN (CLOCK)", groups, false, gap);
+    syncBox.setBounds (in.removeFromLeft (portW));
+    in.removeFromLeft (4);
+    refreshBtn.setBounds (in);
+
+    auto out = group::take (row1, c4, "MIDI OUT", groups, false, gap);
+    outBox.setBounds (out.removeFromLeft (portW + (c4 - 250)));
+    out.removeFromLeft (6);
+    hostBtn.setBounds (out);
+
+    auto project = group::take (row2, c1, "PROJECT", groups, false, gap);
+    projectBtn.setBounds (project.removeFromLeft (110));
+    project.removeFromLeft (6);
+    projectLbl.setBounds (project);
+
+    auto rack = group::take (row2, c2, "RACK", groups, false, gap);
+    addBtn.setBounds (rack.removeFromLeft (124));
+    rack.removeFromLeft (6);
+    collapseAllBtn.setBounds (rack.removeFromLeft (82));
+    rack.removeFromLeft (6);
+    expandAllBtn.setBounds (rack);
+
+    auto options = group::take (row2, c3, "OPTIONS", groups, false, gap);
+    timelineBtn.setBounds (options.removeFromLeft (96));
+    options.removeFromLeft (6);
+    settingsBtn.setBounds (options);
+
+    statusLbl.setBounds (group::take (row2, c4, "STATUS", groups, false, gap).withTrimmedLeft (2));
+
+    undoBtn.setBounds (16, 78, 72, 24);
+    redoBtn.setBounds (92, 78, 72, 24);
+
+    auto rest = getLocalBounds().withTrimmedTop (toolbarHeight);
+    if (timelineShown)
+        timelinePanel.setBounds (rest.removeFromBottom (timelineHeightFor (proc.timelineHeight)));
+    viewport.setBounds (rest);
     layoutRack();
+
+    if (rememberSize)
+    {
+        proc.editorWidth = getWidth();
+        proc.editorHeight = getHeight();
+    }
+}
+
+int SuperPatternEditor::timelineHeightFor (int wanted) const
+{
+    // Leave the rack at least ~140 px.
+    const int most = juce::jmax (120, getHeight() - toolbarHeight - 140);
+    return juce::jlimit (120, most, wanted);
+}
+
+void SuperPatternEditor::setTimelineShown (bool shown)
+{
+    timelineShown = shown;
+    timelinePanel.setVisible (shown);
+    resized();
 }

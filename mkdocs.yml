@@ -1,0 +1,98 @@
+# Website and documentation: https://superpattern.toranux.com
+# Build: pip install -r site/requirements.txt && mkdocs build --strict
+# Preview: mkdocs serve
+
+site_name: SuperPattern
+site_url: https://superpattern.toranux.com/
+site_description: A free rack of MIDI pattern sequencers for macOS, Windows and Linux. It makes no sound of its own; it plays your synths, drum apps, DAW and hardware over MIDI.
+site_author: Toranux
+repo_url: https://github.com/Toranux/SuperPattern
+repo_name: Toranux/SuperPattern
+edit_uri: edit/develop/docs/
+copyright: © 2026 Toranux · <a href="/privacy.html">Privacy</a> · Free software under AGPL-3.0
+
+docs_dir: docs
+site_dir: _site
+use_directory_urls: false          # keeps /privacy.html where the App Store expects it
+
+exclude_docs: |
+  KarvanRhythmCatalogue-Handoff.*
+
+theme:
+  name: material
+  custom_dir: site/overrides
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    scheme: slate
+    primary: custom
+    accent: custom
+  font: false                       # system fonts, no requests to Google
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - search.suggest
+    - search.highlight
+    - toc.follow
+    - content.code.copy
+    - content.action.edit
+
+extra_css:
+  - assets/site.css
+
+markdown_extensions:
+  - tables
+  - admonition
+  - attr_list
+  - md_in_html
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.inlinehilite
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+
+nav:
+  - Home: index.md
+  - Get started:
+      - Install & MIDI routing: install.md
+      - MPC Beats: mpc-beats.md
+  - User guide:
+      - guide/index.md
+      - Drum Pattern Sequencer: guide/drum.md
+      - Melody Pattern Sequencer: guide/melody.md
+      - Mono Pattern Sequencer: guide/mono.md
+      - Chord Pattern Sequencer: guide/chord.md
+      - Karvan Drum: guide/karvan-drum.md
+      - Karvan Melody: guide/karvan-melody.md
+      - Timeline (song mode): guide/timeline.md
+      - Projects and settings: guide/projects.md
+      - Mouse & keyboard: guide/shortcuts.md
+      - FAQ: guide/faq.md
+  - AI control: ai-control.md
+  - Developers:
+      - Building: developers/building.md
+      - Architecture: developers/architecture.md
+  - About:
+      - Changelog: changelog.md
+      - Credits: credits.md
+      - Privacy: privacy.md
+
+extra:
+  generator: false
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/Toranux/SuperPattern
+      name: Source on GitHub

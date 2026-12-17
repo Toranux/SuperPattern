@@ -26,3 +26,15 @@ echo
 echo "Installed:"
 ls -d ~/Library/Audio/Plug-Ins/VST3/SuperPattern.vst3 ~/Library/Audio/Plug-Ins/Components/SuperPattern.component 2>/dev/null || true
 echo "Standalone app: build/SuperPattern_artefacts/Release/Standalone/SuperPattern.app"
+echo "AI apps (MCP):  \"$PWD/build/SuperPattern_artefacts/Release/Standalone/SuperPattern.app/Contents/MacOS/superpattern-mcp\" --mcp"
+
+# The .pkg installer puts the plugins in /Library. Hosts then see two SuperPatterns with the
+# same name and may load that (older) one instead of this build.
+OLD=$(ls -d /Library/Audio/Plug-Ins/Components/SuperPattern.component /Library/Audio/Plug-Ins/VST3/SuperPattern.vst3 2>/dev/null || true)
+if [[ -n "$OLD" ]]; then
+  echo
+  echo "WARNING: an installed copy is also in /Library and hosts may load it instead of this build:"
+  echo "$OLD"
+  echo "Remove it with:"
+  echo "  sudo rm -rf /Library/Audio/Plug-Ins/Components/SuperPattern.component /Library/Audio/Plug-Ins/VST3/SuperPattern.vst3"
+fi

@@ -1,8 +1,11 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "SandboxAccess.h"
+#include "Control/ControlServer.h"
 
 static std::atomic<int> instanceCounter { 0 };
+
+std::function<void()> SuperPatternProcessor::showAudioSettings;
 
 //==============================================================================
 SuperPatternProcessor::SuperPatternProcessor()
@@ -26,11 +29,14 @@ SuperPatternProcessor::SuperPatternProcessor()
     for (auto& d : juce::MidiInput::getAvailableDevices())
         if (d.name.containsIgnoreCase ("IAC")) { setClockInput (d.name); break; }
 
+    resetHistory();
     startTimer (250);
+    sp::control::Server::attach (*this);
 }
 
 SuperPatternProcessor::~SuperPatternProcessor()
 {
+    sp::control::Server::detach (*this);
     stopTimer();
     aliveToken.reset();
     for (int ch = 1; ch <= 16; ++ch)
@@ -160,6 +166,63 @@ void SuperPatternProcessor::previewNote (int channel, int note, int velocity)
     });
 }
 
+//==============================================================================
+// Timeline
+double SuperPatternProcessor::songLength() const
+{
+    const double bar = barBeats();
+    double len = 0.0;
+    for (auto& s : slots)
+        if (auto* d = s.load())
+            len = juce::jmax (len, d->trackBeats (bar));
+    return len;
+}
+
+sp::timeline::Song SuperPatternProcessor::currentSong() const
+{
+    sp::timeline::Song song;
+    song.barBeats    = barBeats();
+    song.lengthBeats = songLength();
+    song.loop        = timelineLoop.load();
+    song.loopStart   = juce::jmax (0.0, loopStart.load());
+    song.loopEnd     = loopEnd.load();
+    song.loopCount   = juce::jmax (0, loopCount.load());
+    song.endOn       = endEnabled.load();
+    song.end         = endPosition.load();
+
+    // Synced to a host with a loop range: as many passes as fit before the host loops back.
+    const double hostEnd = hostLoopEnd.load();
+    if (fitToHost.load() && hostEnd > 0.0 && song.looping())
+    {
+        const int n = song.passesWithin (hostEnd);
+        song.loopCount = song.loopCount == 0 ? n : juce::jmin (song.loopCount, n);
+    }
+    return song;
+}
+
+sp::songexport::Settings SuperPatternProcessor::songExportSettings() const
+{
+    sp::songexport::Settings s;
+    s.song  = sp::songexport::exportSong (currentSong());
+    s.bpm   = currentBpm.load();
+    s.tsNum = timeSigNum.load();
+    s.tsDen = timeSigDen.load();
+    return s;
+}
+
+void SuperPatternProcessor::seedEmptyTracks()
+{
+    for (auto* d : getDevices())
+        if (d->numPatterns() > 0 && d->track.size() == 0)
+            d->track.setClips ({ sp::timeline::Clip (d->currentPattern(), 1) });
+}
+
+void SuperPatternProcessor::renderDevice (sp::Device& d, const sp::Block& b, bool timeline, const sp::timeline::Song& song)
+{
+    if (timeline) d.renderTimeline (b, seqOut, song);
+    else          d.render (b, seqOut);
+}
+
 void SuperPatternProcessor::stopAll()
 {
     playAll = false;
@@ -274,6 +337,7 @@ void SuperPatternProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
     double hostBpm = 0.0, hostPpq = 0.0;
     bool reportedPlaying = false, hasPpq = false;
     int tsNum = 4, tsDen = 4;
+    double hostLoopTo = -1.0;
     if (auto* ph = getPlayHead())
         if (auto pos = ph->getPosition())
         {
@@ -281,6 +345,10 @@ void SuperPatternProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
             if (auto q = pos->getPpqPosition())    { hostPpq = *q; hasPpq = true; }
             if (auto ts = pos->getTimeSignature()) { tsNum = ts->numerator; tsDen = ts->denominator; }
             reportedPlaying = pos->getIsPlaying();
+            if (pos->getIsLooping())
+                if (auto lp = pos->getLoopPoints())
+                    if (lp->ppqEnd > lp->ppqStart + 1.0e-6)
+                        hostLoopTo = lp->ppqEnd;
         }
 
     // Hosts that never say "playing": a moving song position also counts.
@@ -340,9 +408,79 @@ void SuperPatternProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
         transportPpq += blockLen;
     }
 
+    // ---- Timeline -----------------------------------------------------------
+    timeSigNum = juce::jlimit (1, 32, tsNum);
+    timeSigDen = juce::jlimit (1, 32, tsDen);
+    hostLoopEnd = sync && ! clockRunning ? hostLoopTo : -1.0;
+    const bool timeline = timelineEnabled.load();
+    sp::timeline::Song song;
+    if (timeline)
+        song = currentSong();
+    else if (wasTimeline)
+    {
+        for (auto& slot : slots)
+            if (auto* d = slot.load())
+                d->clearAutomation();
+    }
+    wasTimeline = timeline;
+
+    // Song time = transport time + songOffset. Play starts at the cue position; a jump while
+    // playing keeps the position within the bar (or beat), so the grid stays on the host's.
+    const bool transportJustStarted = transport && ! wasTransportPlaying;
+    bool jumped = false;
+    if (transport && timeline)
+    {
+        const double barLen = song.barBeats;
+        if (transportJustStarted)
+        {
+            seekRequest = -1.0;
+            const double cue = juce::jmax (0.0, cuePosition.load());
+            songOffset = cue > 0.0 ? song.timeOf (cue) - std::floor (tStart / barLen + 1.0e-9) * barLen : 0.0;
+        }
+        const double target = seekRequest.exchange (-1.0);
+        if (target >= 0.0 && ! transportJustStarted)
+        {
+            const auto now = song.place (juce::jmax (0.0, tStart + songOffset));
+            const bool onBar = std::abs (target / barLen - std::round (target / barLen)) < 1.0e-6;
+            const double unit = onBar ? barLen : 1.0;
+            const double phase = now.ended ? 0.0 : now.pos - std::floor (now.pos / unit + 1.0e-9) * unit;
+            songOffset = song.timeOf (target + phase, now.pass) - tStart;
+            jumped = true;
+        }
+    }
+    else
+    {
+        songOffset = 0.0;
+    }
+    const double songStart = tStart + songOffset;
+    if (catchUp >= 0.0)
+        catchUp += songOffset;
+
+    double shownPos = -1.0;
+    int pass = 0;
+    bool ended = false;
+    if (transport)
+    {
+        shownPos = juce::jmax (0.0, songStart);
+        if (timeline)
+        {
+            const auto place = song.place (shownPos);
+            shownPos = place.pos;
+            pass = place.pass;
+            ended = place.ended;
+        }
+    }
+    songPosition = shownPos;
+    loopPass = pass;
+    songEnded = ended;
+
+    // Not synced to anything (Play all): the song stops at the end marker.
+    // Synced, the host or the clock owns play and stop: the devices stay silent until it stops.
+    if (ended && playAll.load() && ! clockRunning && ! hostPlaying)
+        playAll = false;
+
     clockDriven = clockRunning;
     hostDriven  = hostPlaying;
-    const bool transportJustStarted = transport && ! wasTransportPlaying;
     wasClockRunning = clockRunning;
     wasHostPlaying = hostPlaying;
     wasPlayAll = playAll.load();
@@ -365,22 +503,24 @@ void SuperPatternProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
             continue;
 
         const bool active = ! d->bypass.load();
-        bool play = false;
+        bool play = false, solo = false;
 
         if (active && transport)
         {
             play = true;
-            b.fromPpq = tStart;
-            b.blockStartPpq = tStart;
-            b.justStarted = transportJustStarted || ! d->wasPlaying;
+            b.fromPpq = songStart;
+            b.blockStartPpq = songStart;
+            b.justStarted = transportJustStarted || ! d->wasPlaying || jumped;
             d->wasSoloRunning = false;
+            if (jumped && d->wasPlaying)
+                d->stopped (seqOut);   // no hanging notes from before the jump
 
             if (catchUp >= 0.0)
             {
                 auto late = b;
                 late.fromPpq = catchUp;
-                late.toPpq = tStart;
-                d->render (late, seqOut);   // late notes land at offset 0
+                late.toPpq = songStart;
+                renderDevice (*d, late, timeline, song);   // late notes land at offset 0
                 b.justStarted = false;
             }
         }
@@ -393,6 +533,7 @@ void SuperPatternProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
             b.blockStartPpq = b.fromPpq;
             b.justStarted = ! d->wasPlaying;
             d->wasSoloRunning = true;
+            solo = true;
         }
         else
         {
@@ -402,11 +543,17 @@ void SuperPatternProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce
         if (play)
         {
             b.toPpq = b.fromPpq + blockLen;
-            d->render (b, seqOut);
+            // RUN on its own (transport stopped): the device's selected pattern, not its track,
+            // so a pattern can be worked on without playing the song.
+            if (solo && timeline)
+                d->clearAutomation();
+            renderDevice (*d, b, timeline && ! solo, song);
         }
         else if (d->wasPlaying)
         {
             d->stopped (seqOut);
+            if (timeline)
+                d->resetTimeline (seqOut);   // stopped: the device's own values again
         }
 
         d->processDue (sampleCounter, numSamples, seqOut);
@@ -483,6 +630,16 @@ std::unique_ptr<juce::XmlElement> SuperPatternProcessor::createStateXml (bool fo
     root->setAttribute ("bpm", (double) internalBpm.load());
     root->setAttribute ("previewOnSelect", previewOnSelect.load());
     root->setAttribute ("previewOnNoteChange", previewOnNoteChange.load());
+    root->setAttribute ("timeline", timelineEnabled.load());
+    root->setAttribute ("timelineLoop", timelineLoop.load());
+    root->setAttribute ("loopStart", loopStart.load());
+    root->setAttribute ("loopEnd", loopEnd.load());
+    root->setAttribute ("loopCount", loopCount.load());
+    root->setAttribute ("timelineEnd", endEnabled.load());
+    root->setAttribute ("endPosition", endPosition.load());
+    root->setAttribute ("fitToHost", fitToHost.load());
+    root->setAttribute ("timelineHeight", timelineHeight);
+    root->setAttribute ("timelineZoom", (double) timelineZoom);
 
     if (! forProjectFile)
     {
@@ -492,6 +649,8 @@ std::unique_ptr<juce::XmlElement> SuperPatternProcessor::createStateXml (bool fo
         root->setAttribute ("outDevice", getOutputDeviceName());
         root->setAttribute ("clockIn", getClockInputName());
         root->setAttribute ("projectFile", getProjectFile().getFullPathName());
+        root->setAttribute ("editorWidth", editorWidth);
+        root->setAttribute ("editorHeight", editorHeight);
     }
 
     const juce::ScopedLock sl (rackLock);
@@ -506,6 +665,17 @@ void SuperPatternProcessor::loadStateXml (const juce::XmlElement& xml, bool from
     internalBpm         = (float) xml.getDoubleAttribute ("bpm", 120.0);
     previewOnSelect     = xml.getBoolAttribute ("previewOnSelect", true);
     previewOnNoteChange = xml.getBoolAttribute ("previewOnNoteChange", true);
+    timelineEnabled     = xml.getBoolAttribute ("timeline", false);
+    timelineLoop        = xml.getBoolAttribute ("timelineLoop", true);
+    loopStart           = juce::jmax (0.0, xml.getDoubleAttribute ("loopStart", 0.0));
+    loopEnd             = xml.getDoubleAttribute ("loopEnd", -1.0);
+    loopCount           = juce::jlimit (0, 999, xml.getIntAttribute ("loopCount", 0));
+    endEnabled          = xml.getBoolAttribute ("timelineEnd", false);
+    endPosition         = xml.getDoubleAttribute ("endPosition", -1.0);
+    fitToHost           = xml.getBoolAttribute ("fitToHost", true);
+    cuePosition         = 0.0;
+    timelineHeight      = juce::jlimit (120, 2000, xml.getIntAttribute ("timelineHeight", timelineHeight));
+    timelineZoom        = (float) juce::jlimit (2.0, 120.0, xml.getDoubleAttribute ("timelineZoom", timelineZoom));
 
     if (! fromProjectFile)
     {
@@ -514,6 +684,9 @@ void SuperPatternProcessor::loadStateXml (const juce::XmlElement& xml, bool from
         setOutputDevice (xml.getStringAttribute ("outDevice"));
         if (xml.hasAttribute ("clockIn"))
             setClockInput (xml.getStringAttribute ("clockIn"));
+
+        editorWidth  = juce::jlimit (400, 10000, xml.getIntAttribute ("editorWidth", editorWidth));
+        editorHeight = juce::jlimit (300, 10000, xml.getIntAttribute ("editorHeight", editorHeight));
 
         const auto path = xml.getStringAttribute ("projectFile");
         const juce::ScopedLock sl (projectLock);
@@ -536,6 +709,21 @@ void SuperPatternProcessor::loadStateXml (const juce::XmlElement& xml, bool from
             d->loadState (*e);
 }
 
+juce::String SuperPatternProcessor::exportProjectText() const
+{
+    return createStateXml (true)->toString (juce::XmlElement::TextFormat().withoutHeader());
+}
+
+bool SuperPatternProcessor::importProjectText (const juce::String& text)
+{
+    auto xml = juce::XmlDocument::parse (text);
+    if (xml == nullptr || ! xml->hasTagName ("SuperPattern"))
+        return false;
+    stopAll();
+    loadStateXml (*xml, true);
+    return true;
+}
+
 void SuperPatternProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
     copyXmlToBinary (*createStateXml (false), dest);
@@ -545,7 +733,10 @@ void SuperPatternProcessor::setStateInformation (const void* data, int size)
 {
     auto xml = getXmlFromBinary (data, size);
     if (xml != nullptr && xml->hasTagName ("SuperPattern"))
+    {
         loadStateXml (*xml, false);
+        resetHistory();
+    }
 }
 
 //==============================================================================
@@ -567,6 +758,8 @@ bool SuperPatternProcessor::saveProject (const juce::File& file)
         projectFile = file;
     }
     addRecentProject (file);
+    checkpoint();
+    history.markSaved();
     return true;
 }
 
@@ -583,16 +776,112 @@ bool SuperPatternProcessor::loadProject (const juce::File& file)
         projectFile = file;
     }
     addRecentProject (file);
+    resetHistory();
     return true;
 }
 
 void SuperPatternProcessor::newProject()
 {
     stopAll();
+    timelineEnabled = false;
+    timelineLoop = true;
+    loopStart = 0.0;
+    loopEnd = -1.0;
+    loopCount = 0;
+    endEnabled = false;
+    endPosition = -1.0;
+    fitToHost = true;
+    cuePosition = 0.0;
     for (auto* d : getDevices())
         removeDevice (d);
-    const juce::ScopedLock sl (projectLock);
-    projectFile = juce::File();
+    {
+        const juce::ScopedLock sl (projectLock);
+        projectFile = juce::File();
+    }
+    resetHistory();
+}
+
+//==============================================================================
+// Undo / redo
+juce::int64 SuperPatternProcessor::contentKey (const juce::XmlElement& projectXml)
+{
+    juce::XmlElement content (projectXml);
+    for (auto* view : { "timelineHeight", "timelineZoom" })
+        content.removeAttribute (view);
+    for (auto* d : content.getChildWithTagNameIterator ("Device"))
+        for (auto* view : { "selected", "collapsed" })   // the timeline changes "selected" while playing
+            d->removeAttribute (view);
+    return content.toString (juce::XmlElement::TextFormat().withoutHeader().singleLine()).hashCode64();
+}
+
+void SuperPatternProcessor::resetHistory()
+{
+    const auto xml = createStateXml (true);
+    history.reset (xml->toString (juce::XmlElement::TextFormat().withoutHeader()), contentKey (*xml));
+}
+
+bool SuperPatternProcessor::checkpoint()
+{
+    const auto xml = createStateXml (true);
+    return history.record (xml->toString (juce::XmlElement::TextFormat().withoutHeader()), contentKey (*xml));
+}
+
+bool SuperPatternProcessor::undo()
+{
+    checkpoint();                       // an edit not recorded yet is the step to undo
+    const auto text = history.undo();
+    if (! text.has_value())
+        return false;
+    if (auto xml = juce::XmlDocument::parse (*text))
+        loadStateXml (*xml, true);      // keeps playing: the devices are replaced like an added one
+    return true;
+}
+
+bool SuperPatternProcessor::redo()
+{
+    checkpoint();                       // an edit after the undo drops the redo steps
+    const auto text = history.redo();
+    if (! text.has_value())
+        return false;
+    if (auto xml = juce::XmlDocument::parse (*text))
+        loadStateXml (*xml, true);
+    return true;
+}
+
+bool SuperPatternProcessor::hasUnsavedChanges()
+{
+    checkpoint();
+    return history.isModified();
+}
+
+bool SuperPatternProcessor::getAppFlag (const juce::String& key, bool fallback)
+{
+    juce::SharedResourcePointer<AppSettings> settings;
+    const juce::ScopedLock sl (settings->lock);
+    return settings->get().getBoolValue (key, fallback);
+}
+
+void SuperPatternProcessor::setAppFlag (const juce::String& key, bool value)
+{
+    juce::SharedResourcePointer<AppSettings> settings;
+    const juce::ScopedLock sl (settings->lock);
+    settings->get().setValue (key, value);
+    settings->get().saveIfNeeded();
+}
+
+juce::String SuperPatternProcessor::getAppText (const juce::String& key)
+{
+    juce::SharedResourcePointer<AppSettings> settings;
+    const juce::ScopedLock sl (settings->lock);
+    return settings->get().getValue (key);
+}
+
+void SuperPatternProcessor::setAppText (const juce::String& key, const juce::String& value)
+{
+    juce::SharedResourcePointer<AppSettings> settings;
+    const juce::ScopedLock sl (settings->lock);
+    settings->get().setValue (key, value);
+    settings->get().saveIfNeeded();
 }
 
 juce::StringArray SuperPatternProcessor::getRecentProjects() const

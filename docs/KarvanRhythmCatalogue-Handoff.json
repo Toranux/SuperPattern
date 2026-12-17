@@ -1,0 +1,4388 @@
+{
+  "title": "Karvan Drum rhythm catalogue (extracted from current source)",
+  "source": "Source/KarvanCatalogue.cpp, const Style kStyles[]",
+  "source_status": "These are the project's current entries, not independently authenticated transcriptions. Preserve as source data; do not infer additional strokes from descriptions.",
+  "notes": {
+    "skeleton": "One-character-per-step cycle currently stored by the program.",
+    "stroke_legend": {
+      "D": "dum/low",
+      "T": "tek/high",
+      "K": "ka/alternate hand",
+      "S": "slap",
+      "P": "pop/open tone",
+      "J": "shake",
+      "B": "D + T together",
+      "H": "D + P together",
+      "R": "roll start",
+      "-": "continuation of roll",
+      "F": "flam",
+      "X/Y/Z": "instrument-specific sounds",
+      ".": "rest",
+      "lowercase": "ghost/soft stroke"
+    },
+    "explicit_parts": "An entry is either a literal per-part pattern or null (currently derived procedurally from the skeleton). These are not a complete set of authored section phrases.",
+    "missing_sections": [
+      "Variation",
+      "Fill",
+      "Break",
+      "Intro",
+      "Ending"
+    ]
+  },
+  "region_order": [
+    "Persian",
+    "Arabic",
+    "Khaliji",
+    "Maghreb",
+    "Turkish",
+    "Balkan",
+    "Greek",
+    "Caucasus",
+    "Central",
+    "Indian",
+    "Modern"
+  ],
+  "count": 140,
+  "styles": [
+    {
+      "id": "fa-chaharmezrab",
+      "name": "Chaharmezrab",
+      "region": "Persian",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.T.T.D.T.T.",
+      "instruments": [
+        "tombak",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        170
+      ],
+      "swing": 0.0,
+      "help": "The fast virtuoso piece of the radif: tom on the beats, bak running in between"
+    },
+    {
+      "id": "fa-reng",
+      "name": "Reng",
+      "region": "Persian",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...T.D...T.",
+      "instruments": [
+        "tombak",
+        "",
+        "daf",
+        "zang",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The dance piece that closes a classical suite"
+    },
+    {
+      "id": "fa-zarbi-24",
+      "name": "Zarbi 2/4",
+      "region": "Persian",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TTD.T.",
+      "instruments": [
+        "tombak",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "A plain classical 2/4 for tasnif and zarbi"
+    },
+    {
+      "id": "fa-pishdaramad",
+      "name": "Pish-daramad",
+      "region": "Persian",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D...T.T.D...T...",
+      "instruments": [
+        "tombak",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        60,
+        90
+      ],
+      "swing": 0.0,
+      "help": "The slow, stately overture of a dastgah"
+    },
+    {
+      "id": "fa-zarbi-78",
+      "name": "Zarbi 7/8",
+      "region": "Persian",
+      "region_group": 0,
+      "meter": "7/8 (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D...T.D...T...",
+      "instruments": [
+        "tombak",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Classical 7/8, long beat first"
+    },
+    {
+      "id": "fa-zarbi-58",
+      "name": "Zarbi 5/8",
+      "region": "Persian",
+      "region_group": 0,
+      "meter": "5/8 (2+3)",
+      "resolution": "R16",
+      "grouping": "4+6",
+      "steps": 10,
+      "skeleton": "D.T.D...T.",
+      "instruments": [
+        "tombak",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Classical 5/8"
+    },
+    {
+      "id": "fa-tasnif-68",
+      "name": "Tasnif 6/8 (slow)",
+      "region": "Persian",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.....T...T.",
+      "instruments": [
+        "tombak",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        60,
+        90
+      ],
+      "swing": 0.0,
+      "help": "A slow, singing 6/8 under a tasnif"
+    },
+    {
+      "id": "fa-shesh-hasht",
+      "name": "Shesh-o-Hasht",
+      "region": "Persian",
+      "region_group": 1,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...T.D...T.",
+      "instruments": [
+        "tombak",
+        "",
+        "dayereh",
+        "",
+        "beshkan"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The Tehrani 6/8 of parties and weddings: the 'six-eight' itself, with finger snaps"
+    },
+    {
+      "id": "fa-babakaram",
+      "name": "Baba Karam",
+      "region": "Persian",
+      "region_group": 1,
+      "meter": "6/8 (2 bars)",
+      "resolution": "R16",
+      "grouping": "6+6+6+6",
+      "steps": 24,
+      "skeleton": "D.....T...T.D...T...T...",
+      "instruments": [
+        "tombak",
+        "",
+        "dayereh",
+        "",
+        "beshkan"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        105
+      ],
+      "swing": 0.05,
+      "help": "The swaggering dance of the Tehran luti: slow, heavy, with a lilt"
+    },
+    {
+      "id": "fa-pop-68",
+      "name": "Persian Pop 6/8",
+      "region": "Persian",
+      "region_group": 1,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..kT.D..kT.",
+      "instruments": [
+        "tombak",
+        "",
+        "dayereh",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Los Angeles and Tehran pop in six-eight"
+    },
+    {
+      "id": "fa-pop-44",
+      "name": "Persian Pop 4/4",
+      "region": "Persian",
+      "region_group": 1,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D..T..T.D...T...",
+      "instruments": [
+        "tombak",
+        "",
+        "dayereh",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        128
+      ],
+      "swing": 0.0,
+      "help": "A 3-3-2 dance pop beat"
+    },
+    {
+      "id": "fa-bandari",
+      "name": "Bandari",
+      "region": "Persian",
+      "region_group": 2,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.T.T.D.T.T.",
+      "instruments": [
+        "doholak",
+        "dohol",
+        "",
+        "senj",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        "D.....D.....",
+        null,
+        null,
+        "....D.....D."
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The port music of Bandar Abbas: dohol on every dotted beat, doholak running, claps and senj"
+    },
+    {
+      "id": "fa-bandari-24",
+      "name": "Bandari 2/4",
+      "region": "Persian",
+      "region_group": 2,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TkD.Tk",
+      "instruments": [
+        "doholak",
+        "dohol",
+        "",
+        "senj",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        "D...D...",
+        null,
+        null,
+        "..D...D."
+      ],
+      "tempo_bpm": [
+        120,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The fast, straight Bandari dance"
+    },
+    {
+      "id": "fa-leva",
+      "name": "Leva",
+      "region": "Persian",
+      "region_group": 2,
+      "meter": "12/8",
+      "resolution": "R8T",
+      "grouping": "3+3+3+3",
+      "steps": 12,
+      "skeleton": "D.tD.TD.tD.T",
+      "instruments": [
+        "doholak",
+        "dohol",
+        "",
+        "senj",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        "D..D..D..D..",
+        null,
+        null,
+        "..D..D..D..D"
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "The trance dance of the south coast, African roots, in triplets"
+    },
+    {
+      "id": "fa-bushehri",
+      "name": "Bushehri Dammam",
+      "region": "Persian",
+      "region_group": 2,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D...T.D.D...T.T.",
+      "instruments": [
+        "",
+        "dammam",
+        "",
+        "senj",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "The dammam and senj ensemble of Bushehr"
+    },
+    {
+      "id": "ku-halparke",
+      "name": "Halparke (Garyan)",
+      "region": "Persian",
+      "region_group": 3,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TTD.T.",
+      "instruments": [
+        "",
+        "dohol",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The Kurdish line dance with dohol and zurna"
+    },
+    {
+      "id": "ku-sepey",
+      "name": "Se Pey",
+      "region": "Persian",
+      "region_group": 3,
+      "meter": "3/4",
+      "resolution": "R16",
+      "grouping": "4+4+4",
+      "steps": 12,
+      "skeleton": "D...T...T...",
+      "instruments": [
+        "",
+        "dohol",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        120
+      ],
+      "swing": 0.0,
+      "help": "The three-step Kurdish dance"
+    },
+    {
+      "id": "ku-chapi",
+      "name": "Chapi",
+      "region": "Persian",
+      "region_group": 3,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D..TD.T.",
+      "instruments": [
+        "",
+        "dohol",
+        "daf",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        130,
+        170
+      ],
+      "swing": 0.0,
+      "help": "A fast Kurdish dance, clapping along"
+    },
+    {
+      "id": "ku-78",
+      "name": "Kurdish 7/8",
+      "region": "Persian",
+      "region_group": 3,
+      "meter": "7/8 (2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+6",
+      "steps": 14,
+      "skeleton": "D...T...D...T.",
+      "instruments": [
+        "",
+        "dohol",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The limping 7/8 of Kurdish songs"
+    },
+    {
+      "id": "ku-daf-zikr",
+      "name": "Daf Zikr",
+      "region": "Persian",
+      "region_group": 3,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D...T...D.D.T...",
+      "instruments": [
+        "",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Many dafs of the Qaderi dervishes, building up the zikr"
+    },
+    {
+      "id": "ku-daf-68",
+      "name": "Daf 6/8",
+      "region": "Persian",
+      "region_group": 3,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...T.D.T.T.",
+      "instruments": [
+        "",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Kurdish daf in six-eight"
+    },
+    {
+      "id": "lo-dastmal",
+      "name": "Dastmal-bazi",
+      "region": "Persian",
+      "region_group": 4,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.T...D.T.T.",
+      "instruments": [
+        "",
+        "dohol",
+        "dayereh",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The handkerchief dance of Lorestan and the Bakhtiari"
+    },
+    {
+      "id": "lo-chub-bazi",
+      "name": "Chub-bazi",
+      "region": "Persian",
+      "region_group": 4,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TTD.TT",
+      "instruments": [
+        "",
+        "dohol",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The Bakhtiari stick fight dance, dohol and sorna"
+    },
+    {
+      "id": "lo-sangin",
+      "name": "Sangin Sama",
+      "region": "Persian",
+      "region_group": 4,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.....D...T.",
+      "instruments": [
+        "",
+        "dohol",
+        "dayereh",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "The slow, heavy Lori dance"
+    },
+    {
+      "id": "lo-sehpa",
+      "name": "Se-pa",
+      "region": "Persian",
+      "region_group": 4,
+      "meter": "3/4",
+      "resolution": "R16",
+      "grouping": "4+4+4",
+      "steps": 12,
+      "skeleton": "D...T.T.T...",
+      "instruments": [
+        "",
+        "dohol",
+        "dayereh",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        130
+      ],
+      "swing": 0.0,
+      "help": "The Bakhtiari three-step"
+    },
+    {
+      "id": "kh-kormanji",
+      "name": "Kormanji",
+      "region": "Persian",
+      "region_group": 5,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..T.TD..T..",
+      "instruments": [
+        "",
+        "dohol",
+        "dayereh",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The dance music of the Kurds of North Khorasan"
+    },
+    {
+      "id": "kh-torbat",
+      "name": "Khorasani 7/8",
+      "region": "Persian",
+      "region_group": 5,
+      "meter": "7/8 (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D.....T...D.T.",
+      "instruments": [
+        "",
+        "",
+        "dayereh",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The dotar music of Torbat-e Jam with a dayereh"
+    },
+    {
+      "id": "kh-baluchi",
+      "name": "Baluchi",
+      "region": "Persian",
+      "region_group": 5,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..TD.D..TD.",
+      "instruments": [
+        "doholak",
+        "dohol",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Baluchi dance with dohol and sorud"
+    },
+    {
+      "id": "no-gilaki",
+      "name": "Gilaki",
+      "region": "Persian",
+      "region_group": 6,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...T.D.T...",
+      "instruments": [
+        "naqqareh",
+        "",
+        "dayereh",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The dance of Gilan with naqqareh and sorna"
+    },
+    {
+      "id": "no-mazani",
+      "name": "Mazandarani",
+      "region": "Persian",
+      "region_group": 6,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.T.DDT.",
+      "instruments": [
+        "naqqareh",
+        "",
+        "dayereh",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Tabari dance music of Mazandaran"
+    },
+    {
+      "id": "no-shomali",
+      "name": "Shomali Pop",
+      "region": "Persian",
+      "region_group": 6,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..TT.D..TT.",
+      "instruments": [
+        "tombak",
+        "",
+        "dayereh",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Northern pop in six-eight"
+    },
+    {
+      "id": "no-turkmen",
+      "name": "Turkmen",
+      "region": "Persian",
+      "region_group": 6,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.T.D.TT",
+      "instruments": [
+        "",
+        "",
+        "dayereh",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Turkmen dance of Golestan"
+    },
+    {
+      "id": "su-zurkhaneh",
+      "name": "Zurkhaneh: Mil",
+      "region": "Persian",
+      "region_group": 7,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.....T.T.T.",
+      "instruments": [
+        "tombak",
+        "",
+        "",
+        "zang",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "The morshed's big zarb and bell for the club swinging (mil-gardani) of the zurkhaneh"
+    },
+    {
+      "id": "su-charkh",
+      "name": "Zurkhaneh: Charkh",
+      "region": "Persian",
+      "region_group": 7,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TTD.TT",
+      "instruments": [
+        "tombak",
+        "",
+        "",
+        "zang",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        170
+      ],
+      "swing": 0.0,
+      "help": "Fast, accelerating: the athletes spin (charkh)"
+    },
+    {
+      "id": "su-sama",
+      "name": "Sama' 6/8",
+      "region": "Persian",
+      "region_group": 7,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..T.TD..T.T",
+      "instruments": [
+        "",
+        "",
+        "daf",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Sufi daf in six-eight"
+    },
+    {
+      "id": "ar-maqsum",
+      "name": "Maqsum",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.T...T.D...T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "sagat",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "The most common Arabic rhythm: dum tek - tek dum - tek -"
+    },
+    {
+      "id": "ar-baladi",
+      "name": "Baladi",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.D...T.D...T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "sagat",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Masmoudi saghir: maqsum with two dums, the earthy one"
+    },
+    {
+      "id": "ar-saidi",
+      "name": "Saidi",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.T...D.D...T...",
+      "instruments": [
+        "darbuka",
+        "tabl-baladi",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Upper Egypt, the stick dance (tahtib): dum tek - dum dum - tek -"
+    },
+    {
+      "id": "ar-malfuf",
+      "name": "Malfuf",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "3+3+2",
+      "steps": 8,
+      "skeleton": "D..T..T.",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "sagat",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Fast 3-3-2 for entrances and exits"
+    },
+    {
+      "id": "ar-ayyub",
+      "name": "Ayyub",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D..KD.T.",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The trance (zar) rhythm: dum-ka dum tek"
+    },
+    {
+      "id": "ar-fallahi",
+      "name": "Fallahi",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.tkD.T.",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "sagat",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The fast peasant rhythm: maqsum folded into 2/4"
+    },
+    {
+      "id": "ar-zaffa",
+      "name": "Zaffa",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.tkT.T.D.T.T...",
+      "instruments": [
+        "darbuka",
+        "tabl",
+        "mazhar",
+        "sagat",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        110
+      ],
+      "swing": 0.0,
+      "help": "The wedding procession"
+    },
+    {
+      "id": "ar-karachi",
+      "name": "Karachi",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "3+3+2",
+      "steps": 8,
+      "skeleton": "T..D..T.",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Starts with a tek: a light rhythm for songs"
+    },
+    {
+      "id": "ar-wahda",
+      "name": "Wahda",
+      "region": "Arabic",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.....T.....T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "Sparse 4/4 for slow, sung pieces"
+    },
+    {
+      "id": "ar-masmoudi-kabir",
+      "name": "Masmoudi Kabir",
+      "region": "Arabic",
+      "region_group": 1,
+      "meter": "8/4",
+      "resolution": "R8",
+      "grouping": "2+2+2+2+2+2+2+2",
+      "steps": 16,
+      "skeleton": "D.D...T.D...T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        120
+      ],
+      "swing": 0.0,
+      "help": "The great masmoudi of the tarab repertoire, eight slow beats"
+    },
+    {
+      "id": "ar-samai-thaqil",
+      "name": "Sama'i Thaqil",
+      "region": "Arabic",
+      "region_group": 1,
+      "meter": "10/8",
+      "resolution": "R16",
+      "grouping": "6+4+4+6",
+      "steps": 20,
+      "skeleton": "D.......T...D.D.T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        110
+      ],
+      "swing": 0.0,
+      "help": "The rhythm of the instrumental sama'i (3+2+2+3)"
+    },
+    {
+      "id": "ar-samai-darij",
+      "name": "Sama'i Darij",
+      "region": "Arabic",
+      "region_group": 1,
+      "meter": "3/4",
+      "resolution": "R16",
+      "grouping": "4+4+4",
+      "steps": 12,
+      "skeleton": "D...T.k.T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "A flowing 3/4"
+    },
+    {
+      "id": "ar-dawr-hindi",
+      "name": "Dawr Hindi",
+      "region": "Arabic",
+      "region_group": 1,
+      "meter": "7/8 (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D...T.D...T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "The 'Indian cycle', used in muwashshahat"
+    },
+    {
+      "id": "ar-jurjina",
+      "name": "Jurjina",
+      "region": "Arabic",
+      "region_group": 1,
+      "meter": "10/16 (3+2+2+3)",
+      "resolution": "R16",
+      "grouping": "3+2+2+3",
+      "steps": 10,
+      "skeleton": "D..T.D.T..",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "Iraqi and Syrian 10/16"
+    },
+    {
+      "id": "ar-nawakht",
+      "name": "Nawakht",
+      "region": "Arabic",
+      "region_group": 1,
+      "meter": "7/8 (2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+6",
+      "steps": 14,
+      "skeleton": "D...T.T.D...T.",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "A classical 7/8 with the long beat last"
+    },
+    {
+      "id": "ar-dabke",
+      "name": "Dabke",
+      "region": "Arabic",
+      "region_group": 2,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D...D.T.D...T...",
+      "instruments": [
+        "darbuka",
+        "tabl",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The Levantine line dance: heavy tabl, stamping feet"
+    },
+    {
+      "id": "ar-chobi",
+      "name": "Chobi",
+      "region": "Arabic",
+      "region_group": 2,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.DkT.T.",
+      "instruments": [
+        "darbuka",
+        "tabl",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The fast Iraqi dance"
+    },
+    {
+      "id": "ar-hacha",
+      "name": "Hecha",
+      "region": "Arabic",
+      "region_group": 2,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.T.D.TT",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Iraqi hecha, bouncing"
+    },
+    {
+      "id": "kh-khaliji",
+      "name": "Khaliji",
+      "region": "Khaliji",
+      "region_group": 0,
+      "meter": "2/4 (3+3+2)",
+      "resolution": "R16",
+      "grouping": "3+3+2",
+      "steps": 8,
+      "skeleton": "D..D..T.",
+      "instruments": [
+        "darbuka",
+        "tabl",
+        "tar",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        120
+      ],
+      "swing": 0.35,
+      "help": "The Gulf rhythm: 3-3-2, swung, with interlocking claps"
+    },
+    {
+      "id": "kh-samri",
+      "name": "Samri",
+      "region": "Khaliji",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D..T.TT.",
+      "instruments": [
+        "",
+        "tabl",
+        "tar",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        110
+      ],
+      "swing": 0.3,
+      "help": "Kuwaiti and Saudi samri: kneeling dancers, big claps"
+    },
+    {
+      "id": "kh-adani",
+      "name": "Adani",
+      "region": "Khaliji",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TD..T.",
+      "instruments": [
+        "darbuka",
+        "",
+        "tar",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        130
+      ],
+      "swing": 0.3,
+      "help": "From Aden: light and quick"
+    },
+    {
+      "id": "kh-sawt",
+      "name": "Sawt",
+      "region": "Khaliji",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.....T...D.T...",
+      "instruments": [
+        "mirwas",
+        "",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.25,
+      "help": "The urban song of Kuwait and Bahrain, small mirwas drums"
+    },
+    {
+      "id": "kh-ardah",
+      "name": "Ardah",
+      "region": "Khaliji",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D...T...D...T...",
+      "instruments": [
+        "",
+        "tabl",
+        "tar",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.1,
+      "help": "The sword dance: big drums, slow and proud"
+    },
+    {
+      "id": "kh-liwa",
+      "name": "Liwa",
+      "region": "Khaliji",
+      "region_group": 0,
+      "meter": "12/8",
+      "resolution": "R8T",
+      "grouping": "3+3+3+3",
+      "steps": 12,
+      "skeleton": "D.tD.TD.tD.T",
+      "instruments": [
+        "",
+        "tabl",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        120
+      ],
+      "swing": 0.0,
+      "help": "African-rooted trance dance of the Gulf coast"
+    },
+    {
+      "id": "ma-chaabi",
+      "name": "Chaabi",
+      "region": "Maghreb",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...T.D.T.T.",
+      "instruments": [
+        "darbuka",
+        "",
+        "bendir",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Moroccan popular music"
+    },
+    {
+      "id": "ma-gnawa",
+      "name": "Gnawa",
+      "region": "Maghreb",
+      "region_group": 0,
+      "meter": "12/8",
+      "resolution": "R8T",
+      "grouping": "3+3+3+3",
+      "steps": 12,
+      "skeleton": "D..D..D.TD..",
+      "instruments": [
+        "",
+        "tbal",
+        "",
+        "qraqeb",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        "T.kT.kT.kT.k",
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "The iron castanets in long-short triplets under the guembri"
+    },
+    {
+      "id": "ma-aissawa",
+      "name": "Aissawa",
+      "region": "Maghreb",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.TD.TD.TD.T",
+      "instruments": [
+        "darbuka",
+        "tbal",
+        "bendir",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Sufi brotherhood of Meknes, building to trance"
+    },
+    {
+      "id": "ma-ahidous",
+      "name": "Ahidous",
+      "region": "Maghreb",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..T..D.T...",
+      "instruments": [
+        "",
+        "",
+        "bendir",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Amazigh (Berber) circle dance with many bendirs"
+    },
+    {
+      "id": "al-rai",
+      "name": "Rai",
+      "region": "Maghreb",
+      "region_group": 1,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D..T..T.D...T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "bendir",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        95,
+        120
+      ],
+      "swing": 0.0,
+      "help": "Algerian rai"
+    },
+    {
+      "id": "tn-fazzani",
+      "name": "Fazzani",
+      "region": "Maghreb",
+      "region_group": 1,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...TTD.T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "bendir",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Libyan and Tunisian wedding rhythm"
+    },
+    {
+      "id": "tr-sofyan",
+      "name": "Sofyan",
+      "region": "Turkish",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "8+4+4",
+      "steps": 16,
+      "skeleton": "D.......T...K...",
+      "instruments": [
+        "kudum",
+        "",
+        "def",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "Dum (two beats), te, ke: the simplest usul"
+    },
+    {
+      "id": "tr-duyek",
+      "name": "Duyek",
+      "region": "Turkish",
+      "region_group": 0,
+      "meter": "8/8",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.T...T.D...T...",
+      "instruments": [
+        "darbuka-tr",
+        "",
+        "def",
+        "zil",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        120
+      ],
+      "swing": 0.0,
+      "help": "The classical 8/8 (close to the Arabic maqsum)"
+    },
+    {
+      "id": "tr-semai",
+      "name": "Semai",
+      "region": "Turkish",
+      "region_group": 0,
+      "meter": "3/4",
+      "resolution": "R16",
+      "grouping": "4+4+4",
+      "steps": 12,
+      "skeleton": "D...T...T...",
+      "instruments": [
+        "kudum",
+        "",
+        "def",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "The 3/4 of the semai pieces"
+    },
+    {
+      "id": "tr-turk-aksagi",
+      "name": "Turk Aksagi",
+      "region": "Turkish",
+      "region_group": 0,
+      "meter": "5/8 (2+3)",
+      "resolution": "R16",
+      "grouping": "4+6",
+      "steps": 10,
+      "skeleton": "D...T...T.",
+      "instruments": [
+        "darbuka-tr",
+        "",
+        "def",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The 'Turkish limp' in five"
+    },
+    {
+      "id": "tr-devr-i-hindi",
+      "name": "Devr-i Hindi",
+      "region": "Turkish",
+      "region_group": 0,
+      "meter": "7/8 (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D...T.D.T.T...",
+      "instruments": [
+        "kudum",
+        "",
+        "def",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Classical 7/8"
+    },
+    {
+      "id": "tr-aksak",
+      "name": "Aksak",
+      "region": "Turkish",
+      "region_group": 0,
+      "meter": "9/8 (2+2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...T...D.D.T.....",
+      "instruments": [
+        "darbuka-tr",
+        "",
+        "def",
+        "zil",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The classical 9/8 (Arabic aqsaq)"
+    },
+    {
+      "id": "tr-aksak-semai",
+      "name": "Aksak Semai",
+      "region": "Turkish",
+      "region_group": 0,
+      "meter": "10/8 (3+2+2+3)",
+      "resolution": "R16",
+      "grouping": "6+4+4+6",
+      "steps": 20,
+      "skeleton": "D.....T...D.T.T.....",
+      "instruments": [
+        "kudum",
+        "",
+        "def",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "10/8 of the instrumental semai"
+    },
+    {
+      "id": "tr-curcuna",
+      "name": "Curcuna",
+      "region": "Turkish",
+      "region_group": 0,
+      "meter": "10/8 (3+2+2+3)",
+      "resolution": "R16",
+      "grouping": "6+4+4+6",
+      "steps": 20,
+      "skeleton": "D...T.D...T...T.....",
+      "instruments": [
+        "darbuka-tr",
+        "",
+        "def",
+        "zil",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The lively 10/8"
+    },
+    {
+      "id": "tr-halay",
+      "name": "Halay",
+      "region": "Turkish",
+      "region_group": 1,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D...D.T.D...T.T.",
+      "instruments": [
+        "",
+        "davul",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Line dance of eastern Anatolia: davul and zurna"
+    },
+    {
+      "id": "tr-karsilama",
+      "name": "Karsilama",
+      "region": "Turkish",
+      "region_group": 1,
+      "meter": "9/8 (2+2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...T...D...T...T.",
+      "instruments": [
+        "darbuka-tr",
+        "davul",
+        "def",
+        "zil",
+        "kasik"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The face-to-face dance of Thrace in nine"
+    },
+    {
+      "id": "tr-zeybek",
+      "name": "Zeybek",
+      "region": "Turkish",
+      "region_group": 1,
+      "meter": "9/4 (2+2+2+3)",
+      "resolution": "R8",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...T...D...T.T...",
+      "instruments": [
+        "darbuka-tr",
+        "davul",
+        "def",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        60,
+        90
+      ],
+      "swing": 0.0,
+      "help": "The slow, heroic dance of the Aegean"
+    },
+    {
+      "id": "tr-horon",
+      "name": "Horon",
+      "region": "Turkish",
+      "region_group": 1,
+      "meter": "7/16 (2+2+3)",
+      "resolution": "R16",
+      "grouping": "2+2+3",
+      "steps": 7,
+      "skeleton": "D.T.T..",
+      "instruments": [
+        "",
+        "davul",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        170
+      ],
+      "swing": 0.0,
+      "help": "The shivering Black Sea dance"
+    },
+    {
+      "id": "tr-bar",
+      "name": "Bar",
+      "region": "Turkish",
+      "region_group": 1,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.T.D..T",
+      "instruments": [
+        "",
+        "davul",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Erzurum's group dance"
+    },
+    {
+      "id": "tr-teke",
+      "name": "Teke Zortlatmasi",
+      "region": "Turkish",
+      "region_group": 1,
+      "meter": "9/8 (2+2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...D...T...T.T...",
+      "instruments": [
+        "darbuka-tr",
+        "davul",
+        "",
+        "",
+        "kasik"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The goat dance of the Taurus mountains"
+    },
+    {
+      "id": "tr-roman-havasi",
+      "name": "Roman Havasi",
+      "region": "Turkish",
+      "region_group": 2,
+      "meter": "9/8 (2+2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...T.k.D...T.k.T.",
+      "instruments": [
+        "darbuka-tr",
+        "",
+        "def",
+        "zil",
+        "kasik"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The Roma 9/8 of Thrace and Istanbul"
+    },
+    {
+      "id": "tr-ciftetelli",
+      "name": "Ciftetelli",
+      "region": "Turkish",
+      "region_group": 2,
+      "meter": "8/8",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D..T..T.D.T.T...",
+      "instruments": [
+        "darbuka-tr",
+        "",
+        "def",
+        "zil",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        120
+      ],
+      "swing": 0.0,
+      "help": "The belly dance rhythm of the Turkish taverns"
+    },
+    {
+      "id": "ba-ruchenitsa",
+      "name": "Ruchenitsa",
+      "region": "Balkan",
+      "region_group": 0,
+      "meter": "7/16 (2+2+3)",
+      "resolution": "R16",
+      "grouping": "2+2+3",
+      "steps": 7,
+      "skeleton": "D.T.T..",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The Bulgarian national dance, long beat last"
+    },
+    {
+      "id": "ba-paidushko",
+      "name": "Paidushko",
+      "region": "Balkan",
+      "region_group": 0,
+      "meter": "5/16 (2+3)",
+      "resolution": "R16",
+      "grouping": "2+3",
+      "steps": 5,
+      "skeleton": "D.T..",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The 'limping' dance in five"
+    },
+    {
+      "id": "ba-daychovo",
+      "name": "Daychovo",
+      "region": "Balkan",
+      "region_group": 0,
+      "meter": "9/16 (2+2+2+3)",
+      "resolution": "R16",
+      "grouping": "2+2+2+3",
+      "steps": 9,
+      "skeleton": "D.T.T.T..",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Bulgarian nine"
+    },
+    {
+      "id": "ba-kopanitsa",
+      "name": "Kopanitsa (Gankino)",
+      "region": "Balkan",
+      "region_group": 0,
+      "meter": "11/16 (2+2+3+2+2)",
+      "resolution": "R16",
+      "grouping": "2+2+3+2+2",
+      "steps": 11,
+      "skeleton": "D.T.D..T.T.",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Eleven, with the long beat in the middle"
+    },
+    {
+      "id": "ba-buchimish",
+      "name": "Buchimish",
+      "region": "Balkan",
+      "region_group": 0,
+      "meter": "15/16 (2+2+2+2+3+2+2)",
+      "resolution": "R16",
+      "grouping": "2+2+2+2+3+2+2",
+      "steps": 15,
+      "skeleton": "D.T.T.T.D..T.T.",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Fifteen: a test for dancers"
+    },
+    {
+      "id": "ba-eleno",
+      "name": "Eleno Mome",
+      "region": "Balkan",
+      "region_group": 0,
+      "meter": "13/16 (2+2+2+3+2+2)",
+      "resolution": "R16",
+      "grouping": "2+2+2+3+2+2",
+      "steps": 13,
+      "skeleton": "D.T.T.D..T.T.",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Thirteen"
+    },
+    {
+      "id": "ba-lesnoto",
+      "name": "Lesnoto",
+      "region": "Balkan",
+      "region_group": 0,
+      "meter": "7/8 (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D.....T...T...",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "The 'easy' Macedonian dance, long beat first"
+    },
+    {
+      "id": "ba-cocek",
+      "name": "Cocek",
+      "region": "Balkan",
+      "region_group": 1,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D..TD.T.D..TD.T.",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Roma brass band dance"
+    },
+    {
+      "id": "ba-cocek-98",
+      "name": "Cocek 9/8",
+      "region": "Balkan",
+      "region_group": 1,
+      "meter": "9/8 (2+2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...T...D...T.T.T.",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The Roma nine"
+    },
+    {
+      "id": "ba-kolo",
+      "name": "Kolo",
+      "region": "Balkan",
+      "region_group": 1,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TTD.T.",
+      "instruments": [
+        "",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        130,
+        170
+      ],
+      "swing": 0.0,
+      "help": "Serbian circle dance"
+    },
+    {
+      "id": "ba-sarba",
+      "name": "Sarba",
+      "region": "Balkan",
+      "region_group": 2,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.T.D.T.",
+      "instruments": [
+        "",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        140,
+        180
+      ],
+      "swing": 0.0,
+      "help": "The very fast Romanian dance"
+    },
+    {
+      "id": "ba-hora",
+      "name": "Hora",
+      "region": "Balkan",
+      "region_group": 2,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...T.T...T.",
+      "instruments": [
+        "",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Romanian round dance"
+    },
+    {
+      "id": "ba-valle",
+      "name": "Valle",
+      "region": "Balkan",
+      "region_group": 2,
+      "meter": "7/8 (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D.....T.D.T...",
+      "instruments": [
+        "darbuka",
+        "tapan",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Albanian dance with the lodra (tupan)"
+    },
+    {
+      "id": "gr-kalamatianos",
+      "name": "Kalamatianos",
+      "region": "Greek",
+      "region_group": 0,
+      "meter": "7/8 (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D...T.D...T...",
+      "instruments": [
+        "darbuka",
+        "daouli",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The national circle dance"
+    },
+    {
+      "id": "gr-syrtos",
+      "name": "Syrtos",
+      "region": "Greek",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D..D..T.D...T...",
+      "instruments": [
+        "darbuka",
+        "daouli",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "The 'dragged' dance of the islands"
+    },
+    {
+      "id": "gr-tsamiko",
+      "name": "Tsamiko",
+      "region": "Greek",
+      "region_group": 0,
+      "meter": "3/4",
+      "resolution": "R16",
+      "grouping": "4+4+4",
+      "steps": 12,
+      "skeleton": "D.....T.T...",
+      "instruments": [
+        "",
+        "daouli",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "The slow, proud leader's dance"
+    },
+    {
+      "id": "gr-karsilamas",
+      "name": "Karsilamas",
+      "region": "Greek",
+      "region_group": 0,
+      "meter": "9/8 (2+2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...T...D...T...T.",
+      "instruments": [
+        "darbuka",
+        "daouli",
+        "",
+        "",
+        "kasik"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Greek nine, face to face"
+    },
+    {
+      "id": "gr-ballos",
+      "name": "Ballos",
+      "region": "Greek",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TkD.T.",
+      "instruments": [
+        "darbuka",
+        "daouli",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The island couple dance"
+    },
+    {
+      "id": "gr-zeibekiko",
+      "name": "Zeibekiko",
+      "region": "Greek",
+      "region_group": 1,
+      "meter": "9/4 (2+2+2+3)",
+      "resolution": "R8",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...T...D...T.T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        50,
+        80
+      ],
+      "swing": 0.0,
+      "help": "The solo dance of rebetiko: slow, heavy, inward"
+    },
+    {
+      "id": "gr-hasapiko",
+      "name": "Hasapiko",
+      "region": "Greek",
+      "region_group": 1,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D...T...D.T.T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "",
+        "",
+        "kasik"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "The butchers' dance"
+    },
+    {
+      "id": "gr-hasaposerviko",
+      "name": "Hasaposerviko",
+      "region": "Greek",
+      "region_group": 1,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.T.D.TT",
+      "instruments": [
+        "darbuka",
+        "",
+        "",
+        "",
+        "kasik"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        130,
+        170
+      ],
+      "swing": 0.0,
+      "help": "The fast hasapiko"
+    },
+    {
+      "id": "gr-tsifteteli",
+      "name": "Tsifteteli",
+      "region": "Greek",
+      "region_group": 1,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D..T..T.D...TkT.",
+      "instruments": [
+        "darbuka",
+        "",
+        "",
+        "zil",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        120
+      ],
+      "swing": 0.0,
+      "help": "Greek belly dance"
+    },
+    {
+      "id": "gr-pentozali",
+      "name": "Pentozali",
+      "region": "Greek",
+      "region_group": 2,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.T.D.T.",
+      "instruments": [
+        "",
+        "daouli",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        130,
+        170
+      ],
+      "swing": 0.0,
+      "help": "The fiery Cretan war dance"
+    },
+    {
+      "id": "gr-tik",
+      "name": "Tik",
+      "region": "Greek",
+      "region_group": 2,
+      "meter": "5/8 (2+3)",
+      "resolution": "R16",
+      "grouping": "4+6",
+      "steps": 10,
+      "skeleton": "D...T...T.",
+      "instruments": [
+        "",
+        "daouli",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Pontic dance, shoulders shaking"
+    },
+    {
+      "id": "ca-yalli",
+      "name": "Yalli",
+      "region": "Caucasus",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..T.TD..T.T",
+      "instruments": [
+        "",
+        "nagara",
+        "ghaval",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        100,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The ancient chain dance of Nakhchivan"
+    },
+    {
+      "id": "ca-uzundara",
+      "name": "Uzundara",
+      "region": "Caucasus",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.....T.T...",
+      "instruments": [
+        "",
+        "nagara",
+        "ghaval",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        100
+      ],
+      "swing": 0.0,
+      "help": "The slow Azerbaijani bridal dance"
+    },
+    {
+      "id": "ca-kochari",
+      "name": "Kochari",
+      "region": "Caucasus",
+      "region_group": 1,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TTD.T.",
+      "instruments": [
+        "",
+        "nagara",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Armenian shoulder-to-shoulder dance"
+    },
+    {
+      "id": "ca-shalakho",
+      "name": "Shalakho",
+      "region": "Caucasus",
+      "region_group": 1,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...TTD...TT",
+      "instruments": [
+        "",
+        "nagara",
+        "ghaval",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        130,
+        170
+      ],
+      "swing": 0.0,
+      "help": "Fast Armenian and Georgian dance"
+    },
+    {
+      "id": "ca-tamzara",
+      "name": "Tamzara",
+      "region": "Caucasus",
+      "region_group": 1,
+      "meter": "9/8 (2+2+2+3)",
+      "resolution": "R16",
+      "grouping": "4+4+4+6",
+      "steps": 18,
+      "skeleton": "D...T...D...T.T...",
+      "instruments": [
+        "",
+        "nagara",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "The Armenian nine"
+    },
+    {
+      "id": "ca-lezginka",
+      "name": "Lezginka",
+      "region": "Caucasus",
+      "region_group": 2,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.T.TTD.T.TT",
+      "instruments": [
+        "",
+        "nagara",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        140,
+        190
+      ],
+      "swing": 0.0,
+      "help": "The fiery dance of the North Caucasus, nagara rolls"
+    },
+    {
+      "id": "af-attan",
+      "name": "Attan",
+      "region": "Central",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D...T.D.T.T.",
+      "instruments": [
+        "",
+        "dohol",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The Afghan national dance, speeding up in circles"
+    },
+    {
+      "id": "af-logari",
+      "name": "Logari",
+      "region": "Central",
+      "region_group": 0,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TkD.T.",
+      "instruments": [
+        "zerbaghali",
+        "",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Fast Pashtun dance"
+    },
+    {
+      "id": "af-mogholi",
+      "name": "Mogholi",
+      "region": "Central",
+      "region_group": 0,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..T.TD..T..",
+      "instruments": [
+        "zerbaghali",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Kabul's light classical six"
+    },
+    {
+      "id": "af-qataghani",
+      "name": "Qataghani",
+      "region": "Central",
+      "region_group": 0,
+      "meter": "7/8 (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D...T.D...T.T.",
+      "instruments": [
+        "zerbaghali",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Northern Afghan seven"
+    },
+    {
+      "id": "uz-lazgi",
+      "name": "Lazgi",
+      "region": "Central",
+      "region_group": 1,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D.T.TTD.T.TT",
+      "instruments": [
+        "",
+        "",
+        "doira",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        180
+      ],
+      "swing": 0.0,
+      "help": "The Khorezm dance that speeds up to a frenzy"
+    },
+    {
+      "id": "uz-usul",
+      "name": "Doira Usul",
+      "region": "Central",
+      "region_group": 1,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D...T.T.D.T.T...",
+      "instruments": [
+        "",
+        "",
+        "doira",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Uzbek doira: bum-bak, with ring shakes"
+    },
+    {
+      "id": "ug-sanam",
+      "name": "Sanam",
+      "region": "Central",
+      "region_group": 2,
+      "meter": "2/4",
+      "resolution": "R16",
+      "grouping": "4+4",
+      "steps": 8,
+      "skeleton": "D.TTD.T.",
+      "instruments": [
+        "",
+        "",
+        "dap",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Uyghur dance song"
+    },
+    {
+      "id": "in-teentaal",
+      "name": "Teentaal",
+      "region": "Indian",
+      "region_group": 0,
+      "meter": "16 beats (4+4+4+4)",
+      "resolution": "R8",
+      "grouping": "8+8+8+8",
+      "steps": 32,
+      "skeleton": "B.H.H.B.B.H.H.B.B.P.P.T.T.H.H.B.",
+      "instruments": [
+        "tabla",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        60,
+        200
+      ],
+      "swing": 0.0,
+      "help": "Dha dhin dhin dha | dha dhin dhin dha | dha tin tin ta | ta dhin dhin dha; the third part is khali (open)"
+    },
+    {
+      "id": "in-keherwa",
+      "name": "Keherwa",
+      "region": "Indian",
+      "region_group": 0,
+      "meter": "8 beats (4+4)",
+      "resolution": "R8",
+      "grouping": "8+8",
+      "steps": 16,
+      "skeleton": "B.D.T.S.T.K.H.T.",
+      "instruments": [
+        "tabla",
+        "",
+        "",
+        "manjira",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Dha ge na ti | na ka dhi na: light music and film songs"
+    },
+    {
+      "id": "in-dadra",
+      "name": "Dadra",
+      "region": "Indian",
+      "region_group": 0,
+      "meter": "6 beats (3+3)",
+      "resolution": "R8",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "B.H.T.B.P.T.",
+      "instruments": [
+        "tabla",
+        "",
+        "",
+        "manjira",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Dha dhin na | dha tin na"
+    },
+    {
+      "id": "in-rupak",
+      "name": "Rupak",
+      "region": "Indian",
+      "region_group": 0,
+      "meter": "7 beats (3+2+2)",
+      "resolution": "R8",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "P.P.T.H.T.H.T.",
+      "instruments": [
+        "tabla",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Tin tin na | dhi na | dhi na: sam is khali"
+    },
+    {
+      "id": "in-jhaptaal",
+      "name": "Jhaptaal",
+      "region": "Indian",
+      "region_group": 0,
+      "meter": "10 beats (2+3+2+3)",
+      "resolution": "R8",
+      "grouping": "4+6+4+6",
+      "steps": 20,
+      "skeleton": "H.T.H.H.T.P.T.H.H.T.",
+      "instruments": [
+        "tabla",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        60,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Dhi na | dhi dhi na | ti na | dhi dhi na"
+    },
+    {
+      "id": "in-ektaal",
+      "name": "Ektaal",
+      "region": "Indian",
+      "region_group": 0,
+      "meter": "12 beats (2+2+2+2+2+2)",
+      "resolution": "R16",
+      "grouping": "8+8+8+8+8+8",
+      "steps": 48,
+      "skeleton": "H...H...B.D.SKSKP...T...K...T...B.D.SKSKH...T...",
+      "instruments": [
+        "tabla",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        40,
+        120
+      ],
+      "swing": 0.0,
+      "help": "Dhin dhin | dhage tirakita | tu na | kat ta | dhage tirakita | dhi na"
+    },
+    {
+      "id": "in-deepchandi",
+      "name": "Deepchandi",
+      "region": "Indian",
+      "region_group": 0,
+      "meter": "14 beats (3+4+3+4)",
+      "resolution": "R8",
+      "grouping": "6+8+6+8",
+      "steps": 28,
+      "skeleton": "B.H...B.B.P...T.P...B.B.H...",
+      "instruments": [
+        "tabla",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        60,
+        120
+      ],
+      "swing": 0.0,
+      "help": "Dha dhin - | dha dha tin - | ta tin - | dha dha dhin -: thumri and folk"
+    },
+    {
+      "id": "in-bhangra",
+      "name": "Bhangra (Chaal)",
+      "region": "Indian",
+      "region_group": 1,
+      "meter": "4/4 (shuffle)",
+      "resolution": "R8T",
+      "grouping": "3+3+3+3",
+      "steps": 12,
+      "skeleton": "B.tD.TD.tD.T",
+      "instruments": [
+        "",
+        "dhol",
+        "",
+        "chimta",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        90,
+        120
+      ],
+      "swing": 0.0,
+      "help": "The Punjabi harvest dance: the dhol's chaal"
+    },
+    {
+      "id": "in-dhamal",
+      "name": "Dhamal",
+      "region": "Indian",
+      "region_group": 1,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.TTD.TTD.TTD.TT",
+      "instruments": [
+        "",
+        "dhol",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        160
+      ],
+      "swing": 0.0,
+      "help": "The Sufi trance dance of Punjab and Sindh"
+    },
+    {
+      "id": "in-garba",
+      "name": "Garba",
+      "region": "Indian",
+      "region_group": 1,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..T.TD..T..",
+      "instruments": [
+        "dholak",
+        "dhol",
+        "",
+        "manjira",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Gujarat's circle dance for Navratri"
+    },
+    {
+      "id": "in-dandiya",
+      "name": "Dandiya Raas",
+      "region": "Indian",
+      "region_group": 1,
+      "meter": "6/8",
+      "resolution": "R16",
+      "grouping": "6+6",
+      "steps": 12,
+      "skeleton": "D..TT.D..TT.",
+      "instruments": [
+        "dholak",
+        "dhol",
+        "",
+        "",
+        "dandiya"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        160
+      ],
+      "swing": 0.0,
+      "help": "Stick dance: the sticks clack on the off-beats"
+    },
+    {
+      "id": "in-lavani",
+      "name": "Lavani",
+      "region": "Indian",
+      "region_group": 1,
+      "meter": "8 beats",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.TKT.D.T.TKD.T.",
+      "instruments": [
+        "dholak",
+        "",
+        "",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        110,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Maharashtra's fiery dholki"
+    },
+    {
+      "id": "in-bhajani",
+      "name": "Bhajani",
+      "region": "Indian",
+      "region_group": 2,
+      "meter": "8 beats (4+4)",
+      "resolution": "R8",
+      "grouping": "8+8",
+      "steps": 16,
+      "skeleton": "H..TH.T.B..TB.T.",
+      "instruments": [
+        "dholak",
+        "",
+        "",
+        "manjira",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        140
+      ],
+      "swing": 0.0,
+      "help": "The devotional theka of bhajans"
+    },
+    {
+      "id": "in-qawwali",
+      "name": "Qawwali",
+      "region": "Indian",
+      "region_group": 2,
+      "meter": "8 beats (4+4)",
+      "resolution": "R8",
+      "grouping": "8+8",
+      "steps": 16,
+      "skeleton": "B.D.T.S.T.K.H.T.",
+      "instruments": [
+        "dholak",
+        "",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        "D.D.D.D.D.D.D.D."
+      ],
+      "tempo_bpm": [
+        80,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Sufi song of Pakistan and India: dholak and the singers' claps"
+    },
+    {
+      "id": "in-adi",
+      "name": "Adi Tala",
+      "region": "Indian",
+      "region_group": 3,
+      "meter": "8 beats (4+2+2)",
+      "resolution": "R16",
+      "grouping": "16+8+8",
+      "steps": 32,
+      "skeleton": "D...T.K.P...T.K.D...T.K.P...T.K.",
+      "instruments": [
+        "mridangam",
+        "",
+        "ghatam",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        70,
+        120
+      ],
+      "swing": 0.0,
+      "help": "The most common Carnatic tala"
+    },
+    {
+      "id": "in-misra-chapu",
+      "name": "Misra Chapu",
+      "region": "Indian",
+      "region_group": 3,
+      "meter": "7 beats (3+2+2)",
+      "resolution": "R16",
+      "grouping": "6+4+4",
+      "steps": 14,
+      "skeleton": "D.K.T.D.K.T.K.",
+      "instruments": [
+        "mridangam",
+        "",
+        "kanjira",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Ta ki ta | ta ka | di mi"
+    },
+    {
+      "id": "in-khanda-chapu",
+      "name": "Khanda Chapu",
+      "region": "Indian",
+      "region_group": 3,
+      "meter": "5 beats (2+3)",
+      "resolution": "R16",
+      "grouping": "4+6",
+      "steps": 10,
+      "skeleton": "T.K.D.K.T.",
+      "instruments": [
+        "mridangam",
+        "",
+        "kanjira",
+        "",
+        ""
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        80,
+        130
+      ],
+      "swing": 0.0,
+      "help": "Ta ka | ta ki ta"
+    },
+    {
+      "id": "mo-arabic-pop",
+      "name": "Arabic Pop",
+      "region": "Modern",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.T...T.D...T...",
+      "instruments": [
+        "darbuka",
+        "",
+        "riq",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        95,
+        115
+      ],
+      "swing": 0.0,
+      "help": "Busy maqsum for pop songs"
+    },
+    {
+      "id": "mo-trap",
+      "name": "Oriental Trap",
+      "region": "Modern",
+      "region_group": 0,
+      "meter": "4/4 (half time)",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.......T.......",
+      "instruments": [
+        "darbuka",
+        "",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        130,
+        150
+      ],
+      "swing": 0.0,
+      "help": "Half-time darbuka with fast tek-ka rolls"
+    },
+    {
+      "id": "mo-mahraganat",
+      "name": "Mahraganat",
+      "region": "Modern",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D.T...T.D.D.T...",
+      "instruments": [
+        "darbuka",
+        "tabl-baladi",
+        "riq",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        120,
+        140
+      ],
+      "swing": 0.0,
+      "help": "Cairo street electro-shaabi"
+    },
+    {
+      "id": "mo-turkish-pop",
+      "name": "Turkish Pop",
+      "region": "Modern",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D..T..T.D.T.T...",
+      "instruments": [
+        "darbuka-tr",
+        "",
+        "",
+        "zil",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        95,
+        120
+      ],
+      "swing": 0.0,
+      "help": "Ciftetelli pop"
+    },
+    {
+      "id": "mo-bhangra-pop",
+      "name": "Bhangra Pop",
+      "region": "Modern",
+      "region_group": 0,
+      "meter": "4/4",
+      "resolution": "R16",
+      "grouping": "4+4+4+4",
+      "steps": 16,
+      "skeleton": "D..TD.T.D..TD.T.",
+      "instruments": [
+        "",
+        "dhol",
+        "",
+        "",
+        "claps"
+      ],
+      "explicit_parts": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "tempo_bpm": [
+        95,
+        110
+      ],
+      "swing": 0.0,
+      "help": "Dhol for club music"
+    }
+  ]
+}

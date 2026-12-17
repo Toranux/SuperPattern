@@ -46,6 +46,17 @@ BUNDLES=("$WORK/payload/Components/SuperPattern.component"
          "$WORK/payload/VST3/SuperPattern.vst3"
          "$WORK/payload/Applications/SuperPattern.app")
 
+# The MCP bridge inside the app (Contents/MacOS/superpattern-mcp) is signed first: codesign
+# does not sign nested programs of a bundle by itself.
+BRIDGE="$WORK/payload/Applications/SuperPattern.app/Contents/MacOS/superpattern-mcp"
+if [[ -f "$BRIDGE" ]]; then
+    if [[ -n "${SP_SIGN_APP:-}" ]]; then
+        codesign --force --timestamp --options runtime ${KC_ARGS[@]+"${KC_ARGS[@]}"} --sign "$SP_SIGN_APP" "$BRIDGE"
+    else
+        codesign --force --sign - "$BRIDGE"
+    fi
+fi
+
 for b in "${BUNDLES[@]}"; do
     if [[ -n "${SP_SIGN_APP:-}" ]]; then
         codesign --force --timestamp --options runtime ${KC_ARGS[@]+"${KC_ARGS[@]}"} --sign "$SP_SIGN_APP" "$b"
@@ -133,7 +144,7 @@ fi
 # ---- Zip (manual install) ----------------------------------------------------------
 mkdir -p "$WORK/$NAME"
 for b in "${BUNDLES[@]}"; do ditto "$b" "$WORK/$NAME/$(basename "$b")"; done
-cp "$ROOT/README.md" "$ROOT/LICENSE" "$ROOT/CHANGELOG.md" "$ROOT/docs/PLATFORMS.md" "$WORK/$NAME/"
+cp "$ROOT/README.md" "$ROOT/LICENSE" "$ROOT/CHANGELOG.md" "$ROOT/docs/install.md" "$WORK/$NAME/"
 rm -f "$OUT/$NAME.zip"
 ditto -c -k --keepParent "$WORK/$NAME" "$OUT/$NAME.zip"
 

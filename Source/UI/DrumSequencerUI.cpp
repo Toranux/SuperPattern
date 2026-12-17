@@ -270,29 +270,13 @@ void MidiDragArea::mouseDrag (const juce::MouseEvent& e)
 //==============================================================================
 // Body
 DrumSequencerBody::DrumSequencerBody (SuperPatternProcessor& p, DrumSequencer& d)
-    : proc (p), seq (d), grid (d), dragArea (p, d)
+    : proc (p), seq (d),
+      patternSelector (d.selectedPattern, d.pendingPattern, d.muted,
+                       [&d] (int i) { d.requestPattern (i); }, col::accent, col::warm),
+      grid (d), dragArea (p, d)
 {
-    muteBtn.setClickingTogglesState (true);
-    muteBtn.setTooltip ("Pattern playback on/off (mutes the pattern, the sequencer keeps running)");
-    muteBtn.onClick = [this] { seq.muted = ! muteBtn.getToggleState(); };
-    addAndMakeVisible (muteBtn);
-
-    styleLabel (patLbl, "PATTERN");
-    addAndMakeVisible (patLbl);
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        patternBtns[i].setButtonText (juce::String (i + 1));
-        patternBtns[i].onClick = [this, i] { seq.requestPattern (bank * kPerBank + i); refresh (blinkState); };
-        addAndMakeVisible (patternBtns[i]);
-    }
-    for (int i = 0; i < kBanks; ++i)
-    {
-        bankBtns[i].setButtonText (juce::String::charToString ((juce::juce_wchar) ('A' + i)));
-        bankBtns[i].setColour (juce::TextButton::buttonOnColourId, col::warm);
-        bankBtns[i].onClick = [this, i] { bank = i; refresh (blinkState); };
-        addAndMakeVisible (bankBtns[i]);
-    }
-    bank = seq.selectedPattern.load() / kPerBank;
+    patternSelector.onChange = [this] { refresh (blinkState); };
+    addAndMakeVisible (patternSelector);
 
     stepsSlider.setSliderStyle (juce::Slider::IncDecButtons);
     stepsSlider.setTextBoxStyle (juce::Slider::TextBoxAbove, false, 60, 22);
@@ -320,7 +304,7 @@ DrumSequencerBody::DrumSequencerBody (SuperPatternProcessor& p, DrumSequencer& d
     styleKnob (shuffleKnob, 0, 100, 1, "%");
     shuffleKnob.onValueChange = [this] { seq.shuffleAmount = (float) shuffleKnob.getValue() / 100.0f; };
     addAndMakeVisible (shuffleKnob);
-    styleLabel (shuffleLbl, "SHUFFLE AMT"); addAndMakeVisible (shuffleLbl);
+    styleLabel (shuffleLbl, "SHUFFLE AMT");
 
     const char* pageNames[4] = { "1-16", "17-32", "33-48", "49-64" };
     for (int i = 0; i < 4; ++i)
@@ -340,7 +324,7 @@ DrumSequencerBody::DrumSequencerBody (SuperPatternProcessor& p, DrumSequencer& d
         dynBtns[i].onClick = [this, i] { grid.dynamic = (uint8_t) (3 - i); refresh (blinkState); };
         addAndMakeVisible (dynBtns[i]);
     }
-    styleLabel (dynLbl, "DYNAMIC");      addAndMakeVisible (dynLbl);
+    styleLabel (dynLbl, "DYNAMIC");
 
     flamBtn.setClickingTogglesState (true);
     flamBtn.setColour (juce::TextButton::buttonOnColourId, col::flamLed);
@@ -377,7 +361,7 @@ DrumSequencerBody::DrumSequencerBody (SuperPatternProcessor& p, DrumSequencer& d
     velHard.onValueChange = [this] { seq.velHard = (int) velHard.getValue(); };
     velMed .onValueChange = [this] { seq.velMed  = (int) velMed.getValue(); };
     velSoft.onValueChange = [this] { seq.velSoft = (int) velSoft.getValue(); };
-    styleLabel (velLbl, "VELOCITY  H / M / S"); addAndMakeVisible (velLbl);
+    styleLabel (velLbl, "VELOCITY  H / M / S");
 
     styleLabel (selectLbl, "SELECT");
     selectLbl.setJustificationType (juce::Justification::centredLeft);
@@ -466,19 +450,10 @@ void DrumSequencerBody::refresh (int blink)
 {
     blinkState = blink;
     const int p = seq.selectedPattern.load();
-    const int pending = seq.pendingPattern.load();
     auto& pat = seq.patterns[(size_t) p];
     const int length = pat.length.load();
 
-    muteBtn.setToggleState (! seq.muted.load(), juce::dontSendNotification);
-    for (int i = 0; i < kPerBank; ++i)
-    {
-        const int idx = bank * kPerBank + i;
-        const bool isPending = idx == pending && (blink / 8) % 2 == 0;
-        patternBtns[i].setToggleState (idx == p || isPending, juce::dontSendNotification);
-    }
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setToggleState (i == bank, juce::dontSendNotification);
+    patternSelector.refresh (blink);
 
     stepsSlider.setValue (length, juce::dontSendNotification);
     resolutionBox.setSelectedId (pat.resolution.load() + 1, juce::dontSendNotification);
@@ -571,20 +546,25 @@ void DrumSequencerBody::showEditMenu()
 void DrumSequencerBody::paint (juce::Graphics& g)
 {
     g.setColour (col::panelHi.withAlpha (0.35f));
-    g.fillRoundedRectangle (juce::Rectangle<float> (8, 8, (float) getWidth() - 16, 116), 6.0f);
+    g.fillRoundedRectangle (juce::Rectangle<float> (8, 8, (float) getWidth() - 16, 130), 6.0f);
+    inset::paint (g, boxes, col::warm);
 }
 
 void DrumSequencerBody::resized()
 {
-    const int top = 14;
-    muteBtn.setBounds (16, top, 80, 26);
-    patLbl.setBounds (106, top - 4, 126, 14);
-    for (int i = 0; i < kPerBank; ++i)
-        patternBtns[i].setBounds (106 + (i % 4) * 32, top + 12 + (i / 4) * 30, 30, 28);
-    for (int i = 0; i < kBanks; ++i)
-        bankBtns[i].setBounds (106 + i * 32, top + 74, 30, 22);
+    // A few related controls sit in inset boxes: PATTERN, SHUFFLE and DYNAMICS. Each
+    // dynamic button lines up with its velocity slider.
+    boxes.clear();
+    const int top = 18, boxY = 10, boxH = 122;
+    auto addBox = [&] (int x, int w, const char* title, inset::Surface surface = inset::Surface::dark)
+    {
+        boxes.push_back ({ { x, boxY, w, boxH }, title, surface });
+        return inset::content (boxes.back().bounds);
+    };
 
-    int x = 250;
+    patternSelector.setBounds (addBox (14, 2 * inset::pad + PatternSelector::innerWidth, "PATTERN"));
+
+    int x = 252;
     stepsLbl.setBounds (x, top, 80, 16);
     stepsSlider.setBounds (x, top + 18, 80, 60);
     tieBtn.setBounds (x, top + 82, 80, 24);
@@ -592,18 +572,16 @@ void DrumSequencerBody::resized()
     resLbl.setBounds (x, top, 90, 16);
     resolutionBox.setBounds (x, top + 20, 90, 26);
     x += 102;
-    shuffleBtn.setBounds (x, top + 2, 76, 26);
-    shuffleLbl.setBounds (x - 4, top + 32, 84, 14);
-    shuffleKnob.setBounds (x + 6, top + 46, 64, 58);
-    x += 92;
     editLbl.setBounds (x, top, 70, 16);
     for (int i = 0; i < 4; ++i)
         pageBtns[i].setBounds (x, top + 18 + i * 22, 70, 21);
     x += 82;
-    dynLbl.setBounds (x, top, 76, 16);
-    for (int i = 0; i < 3; ++i)
-        dynBtns[i].setBounds (x, top + 18 + i * 28, 76, 26);
-    x += 88;
+
+    auto shuffle = addBox (x, 2 * inset::pad + 76, "SHUFFLE", inset::Surface::steel);
+    shuffleBtn.setBounds (shuffle.removeFromTop (26));
+    shuffleKnob.setBounds (shuffle.withTrimmedTop (2).withSizeKeepingCentre (64, shuffle.getHeight() - 2));
+    x += 88 + 12;
+
     flamBtn.setBounds (x, top + 2, 70, 26);
     flamLbl.setBounds (x - 6, top + 32, 82, 14);
     flamKnob.setBounds (x + 3, top + 46, 64, 58);
@@ -611,13 +589,18 @@ void DrumSequencerBody::resized()
     gateLbl.setBounds (x, top + 32, 64, 14);
     gateKnob.setBounds (x, top + 46, 64, 58);
     x += 76;
-    const int vw = getWidth() - x - 20;
-    velLbl.setBounds (x, top, vw, 16);
-    velHard.setBounds (x, top + 22, vw, 22);
-    velMed .setBounds (x, top + 48, vw, 22);
-    velSoft.setBounds (x, top + 74, vw, 22);
 
-    const int selY = 134;
+    auto dyn = addBox (x, getWidth() - 14 - x, "DYNAMICS  /  VELOCITY", inset::Surface::steel);
+    juce::Slider* vel[] = { &velHard, &velMed, &velSoft };
+    for (int i = 0; i < 3; ++i)
+    {
+        auto row = juce::Rectangle<int> (dyn.getX(), dyn.getY() + i * 28 + 1, dyn.getWidth(), 26);
+        dynBtns[i].setBounds (row.removeFromLeft (76));
+        row.removeFromLeft (10);
+        vel[i]->setBounds (row.withSizeKeepingCentre (row.getWidth(), 22));
+    }
+
+    const int selY = 148;
     selectLbl.setBounds (16, selY, 56, 28);
     const int laneW = 64;
     for (int i = 0; i < kLanes; ++i)

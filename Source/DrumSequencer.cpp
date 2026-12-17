@@ -50,30 +50,36 @@ double DrumSequencer::stepTime (long long k, double stepLen, bool shuffle, float
 }
 
 //==============================================================================
-void DrumSequencer::generate (int patternIndex, double fromPpq, double toPpq, const Block& b, juce::MidiBuffer& out)
+void DrumSequencer::generate (int patternIndex, double fromPpq, double toPpq, double originPpq,
+                              const Block& b, juce::MidiBuffer& out)
 {
     auto& p = patterns[(size_t) patternIndex];
     const int length     = juce::jlimit (1, kMaxSteps, p.length.load());
     const double stepLen = kResolutionBeats[juce::jlimit (0, kNumResolutions - 1, p.resolution.load())];
     const bool shuffle   = p.shuffle.load();
-    const float amount   = shuffleAmount.load();
+    const float amount   = automated (pShuffle, shuffleAmount.load());
+    const float gateNow  = automated (pGate, gate.load());
+    const float velScale = automated (pVelocity, 1.0f);
+    const bool  mute     = automated (pMute, muted.load() ? 1.0f : 0.0f) >= 0.5f;
     const int ch         = juce::jlimit (1, 16, channel.load());
-    const auto flamSamples = (juce::int64) (flamMs.load() * 0.001 * sampleRate);
-    const auto stepGateSamples = juce::jmax ((juce::int64) 1, (juce::int64) (stepLen * b.samplesPerQuarter * gate.load()));
+    const auto flamSamples = (juce::int64) (automated (pFlam, flamMs.load()) * 0.001 * sampleRate);
+    const auto stepGateSamples = juce::jmax ((juce::int64) 1, (juce::int64) (stepLen * b.samplesPerQuarter * gateNow));
+    const double from = fromPpq - originPpq, to = toPpq - originPpq;   // pattern time: step 0 at originPpq
 
-    for (long long k = (long long) std::floor (fromPpq / stepLen) - 1;; ++k)
+    for (long long k = (long long) std::floor (from / stepLen) - 1;; ++k)
     {
-        if ((double) k * stepLen >= toPpq)
+        if ((double) k * stepLen >= to)
             break;
 
-        const double t = stepTime (k, stepLen, shuffle, amount);
-        if (t < fromPpq || t >= toPpq)
+        const double local = stepTime (k, stepLen, shuffle, amount);
+        if (local < from || local >= to)
             continue;
+        const double t = originPpq + local;
 
         const int stepIdx = (int) (((k % length) + length) % length);
         currentStep = stepIdx;
 
-        if (muted.load())
+        if (mute)
             continue;
 
         const int offset = b.offsetFor (t);
@@ -87,10 +93,10 @@ void DrumSequencer::generate (int patternIndex, double fromPpq, double toPpq, co
                 continue;
 
             const int note = juce::jlimit (0, 127, notes[(size_t) l].load());
-            const int vel  = juce::jlimit (1, 127, velocityFor (lvl));
+            const int vel  = juce::jlimit (1, 127, juce::roundToInt ((float) velocityFor (lvl) * velScale));
             const int ties = tiesAfter (p, l, stepIdx, length);
             const auto gateSamples = ties == 0 ? stepGateSamples
-                                               : (juce::int64) ((ties + gate.load()) * stepLen * b.samplesPerQuarter);
+                                               : (juce::int64) (((double) ties + gateNow) * stepLen * b.samplesPerQuarter);
 
             if (s.flam.load() && flamSamples > 0)
             {
@@ -125,14 +131,47 @@ void DrumSequencer::render (const Block& b, juce::MidiBuffer& out)
         const double nextBar = std::ceil (b.fromPpq / barLen - 1.0e-9) * barLen;
         if (nextBar < b.toPpq)
         {
-            generate (selectedPattern, b.fromPpq, nextBar, b, out);
+            generate (selectedPattern, b.fromPpq, nextBar, 0.0, b, out);
             selectedPattern = pp;
             pendingPattern = -1;
-            generate (pp, nextBar, b.toPpq, b, out);
+            generate (pp, nextBar, b.toPpq, 0.0, b, out);
             return;
         }
     }
-    generate (selectedPattern, b.fromPpq, b.toPpq, b, out);
+    generate (selectedPattern, b.fromPpq, b.toPpq, 0.0, b, out);
+}
+
+//==============================================================================
+// Timeline
+double DrumSequencer::patternBeats (int p) const
+{
+    auto& pat = patterns[(size_t) juce::jlimit (0, kPatterns - 1, p)];
+    return juce::jlimit (1, kMaxSteps, pat.length.load())
+         * kResolutionBeats[juce::jlimit (0, kNumResolutions - 1, pat.resolution.load())];
+}
+
+void DrumSequencer::followTimeline (int p)
+{
+    pendingPattern = -1;
+    selectedPattern = juce::jlimit (0, kPatterns - 1, p);
+}
+
+void DrumSequencer::renderPattern (int p, double fromPpq, double toPpq, double originPpq, const Block& b, juce::MidiBuffer& out)
+{
+    generate (juce::jlimit (0, kPatterns - 1, p), fromPpq, toPpq, originPpq, b, out);
+}
+
+const std::vector<timeline::Param>& DrumSequencer::getParams() const
+{
+    using timeline::Param;
+    static const std::vector<Param> params {
+        timeline::volumeParam(),
+        Param { "gate",     "Gate",        0.05f, 1.0f, 0.01f, 100.0f, "%",   false, {} },
+        Param { "velocity", "Velocity",    0.0f,  2.0f, 0.01f, 100.0f, "%",   false, {} },
+        Param { "shuffle",  "Shuffle",     0.0f,  1.0f, 0.01f, 100.0f, "%",   false, {} },
+        Param { "flam",     "Flam time",   1.0f, 80.0f, 1.0f,    1.0f, " ms", false, {} },
+        Param { "mute",     "Mute",        0.0f,  1.0f, 1.0f,    1.0f, {},    true, {} } };
+    return params;
 }
 
 void DrumSequencer::stopped (juce::MidiBuffer& out)

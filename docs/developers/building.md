@@ -74,6 +74,30 @@ cmake --build build --target SuperPatternScreenshots
 
 This renders `main.png`, `toolbar.png`, `collapsed.png`, `steps-tie-flam.png` and `empty-rack.png` from demo content (`tools/RenderScreenshots.cpp`). Re-run it after UI changes.
 
+## Website and docs
+
+The website, [superpattern.toranux.com](https://superpattern.toranux.com), is built from this repository with [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/):
+
+| Path | What it is |
+|---|---|
+| `mkdocs.yml` | Site settings and the navigation (add new pages here) |
+| `docs/` | Every page, in Markdown. `docs/guide/` has one page per device |
+| `docs/assets/site.css` | The colours (the app's calm dark theme) and the home page layout |
+| `site/overrides/home.html` | The home page |
+| `site/overrides/main.html` | What every page adds to `<head>` (icon, link previews) |
+| `site/requirements.txt` | The pinned MkDocs versions |
+
+`docs/changelog.md` and `docs/credits.md` pull in `CHANGELOG.md` and `CREDITS.md`, so those stay the only copy. Link from `CHANGELOG.md` and `README.md` to pages with full `https://superpattern.toranux.com/…` URLs, so the links work on GitHub too.
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r site/requirements.txt
+mkdocs serve             # preview at http://127.0.0.1:8000, reloads on save
+mkdocs build --strict    # what CI runs: a broken link fails the build
+```
+
+`.github/workflows/pages.yml` builds the site on every change to the docs (pushes and pull requests) and deploys it from `main`.
+
 ## Continuous integration & releases
 
 `.github/workflows/build.yml` runs on every push, pull request and tag:
@@ -88,10 +112,18 @@ This renders `main.png`, `toolbar.png`, `collapsed.png`, `steps-tie-flam.png` an
 1. Update `VERSION` in `CMakeLists.txt` (`project(SuperPattern VERSION x.y.z …)`) and add a section to `CHANGELOG.md`.
 2. Commit, then tag and push:
    ```bash
-   git tag v1.0.0
+   git tag v2.0.0
    git push origin main --tags
    ```
-3. The workflow builds, tests and publishes **SuperPattern-1.0.0-macOS.pkg**, **-macOS.zip**, **-Windows.zip** and **-Linux.tar.gz** to the release. If the tag doesn't match the CMake version, or the macOS signing secrets are missing, the release job fails.
+3. The workflow builds, tests and publishes **SuperPattern-2.0.0-macOS.pkg**, **-macOS.zip**, **-Windows.zip** and **-Linux.tar.gz** to the release. If the tag doesn't match the CMake version, or the macOS signing secrets are missing, the release job fails.
+
+### Claude Desktop extension
+
+`tools/package_claude.sh` builds `dist/SuperPattern.mcpb` (macOS, PROPOSED). Ship it beside the app (website download): double-clicking it installs SuperPattern's AI control in Claude Desktop. It only starts the installed app's `superpattern-mcp --mcp`, so it needs no update when the tools change, only when the bridge's path does.
+
+- Claude Desktop checks the manifest strictly: `server.entry_point` is required (also for `"binary"`), `server` and `mcp_config` take no extra keys, and each `user_config` item needs `type`, `title` and `description`. No `npx @anthropic-ai/mcpb`: plain `zip` makes the file.
+- Listing it in Anthropic's extension directory needs their review: check their current rules first.
+- Windows and Linux need their own default path in `mcp_config.platform_overrides` before `platforms` lists them.
 
 ### macOS installer, signing and notarization
 

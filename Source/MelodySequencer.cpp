@@ -312,33 +312,51 @@ juce::String MelodySequencer::romanName (const Tonality& t, int degree)
 }
 
 //==============================================================================
-void MelodySequencer::generate (int patternIndex, double fromPpq, double toPpq, const Block& b, juce::MidiBuffer& out)
+Tonality MelodySequencer::playingTonality() const
+{
+    Tonality t;
+    t.key  = juce::jlimit (0, 11, juce::roundToInt (automated (pKey, (float) key.load())));
+    t.mode = juce::jlimit (0, kAtonal, mode.load());
+    t.lowNote = juce::jlimit (0, 127 - kRangeOct * 12,
+                              (juce::roundToInt (automated (pOctave, (float) octave.load())) + 2) * 12 + t.key);
+    return t;
+}
+
+void MelodySequencer::generate (int patternIndex, double fromPpq, double toPpq, double originPpq,
+                                const Block& b, juce::MidiBuffer& out)
 {
     auto& d = renderCache;
     fill (patterns[(size_t) patternIndex], d);
-    const auto ton = tonality();
+    const auto ton = playingTonality();
     const int len = loopSteps (d);
     const double stepLen = 4.0 / stepsPerBar (d);
-    const float sw = swing.load();
+    const float sw = automated (pSwing, swing.load());
+    const float gateNow = automated (pGate, gate.load());
+    const int velNow = juce::jlimit (1, 127, juce::roundToInt (automated (pVelocity, (float) velocity.load())));
+    const int accentNow = juce::jlimit (0, 127, juce::roundToInt (automated (pAccent, (float) accent.load())));
+    const float glideNow = automated (pGlide, glide.load());
+    const bool mute = automated (pMute, muted.load() ? 1.0f : 0.0f) >= 0.5f;
     const int ch = juce::jlimit (1, 16, channel.load());
+    const double from = fromPpq - originPpq, to = toPpq - originPpq;   // pattern time: step 0 at originPpq
 
-    for (long long k = (long long) std::floor (fromPpq / stepLen) - 1;; ++k)
+    for (long long k = (long long) std::floor (from / stepLen) - 1;; ++k)
     {
-        if ((double) k * stepLen >= toPpq)
+        if ((double) k * stepLen >= to)
             break;
 
-        double t = (double) k * stepLen;
-        if ((k & 1) != 0) t += stepLen * 0.5 * (double) sw;
-        if (t < fromPpq || t >= toPpq)
+        double local = (double) k * stepLen;
+        if ((k & 1) != 0) local += stepLen * 0.5 * (double) sw;
+        if (local < from || local >= to)
             continue;
+        const double t = originPpq + local;
 
         currentStep = (int) wrap (k, len);
         currentRing = (int) wrap (k, ringOf (d));
-        if (muted.load())
+        if (mute)
             continue;
 
         const int offset = b.offsetFor (t);
-        const auto n = noteAt (d, ton, k, gate.load(), velocity.load(), accent.load());
+        const auto n = noteAt (d, ton, k, gateNow, velNow, accentNow);
         if (n.pitch >= 0)
         {
             if (bendActive)
@@ -358,7 +376,7 @@ void MelodySequencer::generate (int patternIndex, double fromPpq, double toPpq, 
         if (! bend.valid || bend.from == bend.to)
             continue;
         const int range = juce::jlimit (1, 48, bendRange.load());
-        const double glideSteps = juce::jmin ((double) glide.load(), bend.nextEventSteps * 0.9);
+        const double glideSteps = juce::jmin ((double) glideNow, bend.nextEventSteps * 0.9);
         const auto glideSamples = (juce::int64) (glideSteps * stepLen * b.samplesPerQuarter);
         const int points = glideSamples <= 0 ? 1 : juce::jlimit (1, 32, (int) ((double) glideSamples / (sampleRate * 0.005)) + 1);
         const auto start = b.sampleCounter + offset;
@@ -390,14 +408,50 @@ void MelodySequencer::render (const Block& b, juce::MidiBuffer& out)
         const double nextBar = std::ceil (b.fromPpq / barLen - 1.0e-9) * barLen;
         if (nextBar < b.toPpq)
         {
-            generate (selectedPattern, b.fromPpq, nextBar, b, out);
+            generate (selectedPattern, b.fromPpq, nextBar, 0.0, b, out);
             selectedPattern = pp;
             pendingPattern = -1;
-            generate (pp, nextBar, b.toPpq, b, out);
+            generate (pp, nextBar, b.toPpq, 0.0, b, out);
             return;
         }
     }
-    generate (selectedPattern, b.fromPpq, b.toPpq, b, out);
+    generate (selectedPattern, b.fromPpq, b.toPpq, 0.0, b, out);
+}
+
+//==============================================================================
+// Timeline
+double MelodySequencer::patternBeats (int p) const
+{
+    auto& pat = patterns[(size_t) juce::jlimit (0, kPatterns - 1, p)];
+    return 4.0 * juce::jlimit (1, kMaxBars, pat.bars.load());   // a bar is always four beats here
+}
+
+void MelodySequencer::followTimeline (int p)
+{
+    pendingPattern = -1;
+    selectedPattern = juce::jlimit (0, kPatterns - 1, p);
+}
+
+void MelodySequencer::renderPattern (int p, double fromPpq, double toPpq, double originPpq, const Block& b, juce::MidiBuffer& out)
+{
+    generate (juce::jlimit (0, kPatterns - 1, p), fromPpq, toPpq, originPpq, b, out);
+}
+
+const std::vector<timeline::Param>& MelodySequencer::getParams() const
+{
+    using timeline::Param;
+    static const std::vector<Param> params {
+        timeline::volumeParam(),
+        Param { "gate",     "Gate",     0.05f, 0.95f, 0.01f, 100.0f, "%", false, {} },
+        Param { "velocity", "Velocity", 1.0f, 127.0f, 1.0f,    1.0f, {},  false, {} },
+        Param { "accent",   "Accent",   0.0f,  60.0f, 1.0f,    1.0f, {},  false, {} },
+        Param { "swing",    "Swing",    0.0f,   1.0f, 0.01f, 100.0f, "%", false, {} },
+        Param { "glide",    "Glide",    0.0f,   2.0f, 0.05f, 100.0f, "%", false, {} },
+        Param { "key",      "Key",      0.0f,  11.0f, 1.0f,    1.0f, {},  false,
+                juce::StringArray { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" } },
+        Param { "octave",   "Octave",  -1.0f,   5.0f, 1.0f,    1.0f, {},  false, {} },
+        Param { "mute",     "Mute",     0.0f,   1.0f, 1.0f,    1.0f, {},  true, {} } };
+    return params;
 }
 
 void MelodySequencer::stopped (juce::MidiBuffer& out)
@@ -447,16 +501,21 @@ void MelodySequencer::restore (int p, const PatternData& d)
     for (int i = 0; i < kMaxLoop; ++i) dst.contour[(size_t) i] = d.contour[i] < 0.0f ? kRest : juce::jlimit (0.0f, 1.0f, d.contour[i]);
 }
 
-void MelodySequencer::newHarmony (int p, juce::Random& rng)
+void MelodySequencer::makeProgression (int* chords, int bars, juce::Random& rng)
 {
-    auto d = snapshot (p);
     const auto* a = kProgressions[rng.nextInt (kNumProgressions)];
     const auto* b = kProgressions[rng.nextInt (kNumProgressions)];
     for (int i = 0; i < kMaxBars; ++i)
-        d.chords[i] = i < 4 ? a[i] : b[i - 4];
-    if (d.bars == 2)                      // two bars: a short call and answer
-        d.chords[1] = rng.nextBool() ? 4 : 3;
-    d.chords[7] = 4;                      // the eighth bar leads back to the start
+        chords[i] = i < 4 ? a[i] : b[i - 4];
+    if (bars == 2)                        // two bars: a short call and answer
+        chords[1] = rng.nextBool() ? 4 : 3;
+    chords[7] = 4;                        // the eighth bar leads back to the start
+}
+
+void MelodySequencer::newHarmony (int p, juce::Random& rng)
+{
+    auto d = snapshot (p);
+    makeProgression (d.chords, d.bars, rng);
     restore (p, d);
 }
 

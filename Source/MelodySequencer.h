@@ -85,6 +85,9 @@ class MelodySequencer : public Device
 public:
     static constexpr const char* typeID = "melody-pattern";
 
+    // Timeline parameters (indices into getParams())
+    enum Param { pVolume = 0, pGate, pVelocity, pAccent, pSwing, pGlide, pKey, pOctave, pMute };
+
     MelodySequencer();
 
     std::array<melody::Pattern, melody::kPatterns> patterns;
@@ -111,15 +114,31 @@ public:
     void saveState (juce::XmlElement&) const override;
     void loadState (const juce::XmlElement&) override;
 
+    // Timeline
+    int    numPatterns() const override { return melody::kPatterns; }
+    double patternBeats (int p) const override;
+    int    currentPattern() const override { return selectedPattern.load(); }
+    void   followTimeline (int p) override;
+    void   renderPattern (int p, double fromPpq, double toPpq, double originPpq, const Block&, juce::MidiBuffer&) override;
+    const std::vector<timeline::Param>& getParams() const override;
+
+    // Remote control (Source/Control/MelodyRemote.cpp)
+    control::FieldList settingsFields() override;
+    juce::var getPattern (int p) override;
+    void setPattern (int p, const juce::var&) override;
+    juce::var describePattern() override;
+    bool isPatternUsed (int p) const override;
+    std::vector<control::Action> actions() override;
+
     // Editing (message thread)
-    void requestPattern (int index);
+    void requestPattern (int index) override;
     melody::PatternData snapshot (int p) const;
     void restore (int p, const melody::PatternData&);
     void newHarmony (int p, juce::Random&);
     void newMelody (int p, juce::Random&);
     void clearMelody (int p);
     void shiftPattern (int p, int direction);
-    juce::File writeMidiFile (int p, double bpm, const juce::File&) const;
+    juce::File writeMidiFile (int p, double bpm, const juce::File&) const override;
     melody::Tonality tonality() const;
 
     //==========================================================================
@@ -147,9 +166,12 @@ public:
     static Note noteAt (const melody::PatternData&, const melody::Tonality&, long long step, float gate, int vel, int accent);
     static juce::String chordName (const melody::Tonality&, int degree);
     static juce::String romanName (const melody::Tonality&, int degree);
+    /** A common chord progression for 8 bars (scale degrees 0-6); `bars` = 2 gets a call and answer. */
+    static void makeProgression (int* chords, int bars, juce::Random&);
 
 private:
-    void generate (int patternIndex, double fromPpq, double toPpq, const Block&, juce::MidiBuffer&);
+    void generate (int patternIndex, double fromPpq, double toPpq, double originPpq, const Block&, juce::MidiBuffer&);
+    melody::Tonality playingTonality() const;   // tonality() with the timeline's key / octave
     melody::PatternData renderCache;     // reused on the audio thread (no allocation)
     bool bendActive = false;             // audio thread: pitch wheel is not centred
 };
