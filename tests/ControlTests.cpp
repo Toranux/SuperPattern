@@ -373,17 +373,17 @@ void testKarvan()
         <Instrument number="4"><LowNote>90</LowNote><HighNote>90</HighNote><Layers><Layer number="1"><SampleName>IRN_ZARB 7</SampleName></Layer></Layers></Instrument>
         </Instruments></Program></MPCVObject>)");
     call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"import_mpc_program","arguments":{"file":")")
-                                 + xpm.getFullPathName() + R"(","instrument":"tombak"}})");
+                                 + xpm.getFullPathName().replace ("\\", "\\\\") + R"(","instrument":"tombak"}})");
     CHECK (k->soundNotes (tombak, 0) == std::vector<int> ({ 62, 63 }) && k->soundNotes (tombak, karvan::kRoll) == std::vector<int> ({ 69 }));
     xpm.deleteFile();
 
     // A kit file round trip.
     const auto kitFile = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("karvan_test.karvankit");
     call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"save_kit","arguments":{"name":"Test","file":")")
-                                 + kitFile.getFullPathName() + R"("}})");
+                                 + kitFile.getFullPathName().replace ("\\", "\\\\") + R"("}})");
     k->resetNotes();
     call (api, "pattern_action", juce::String (R"({"device":"Zarb","pattern":"A1","action":"load_kit","arguments":{"file":")")
-                                 + kitFile.getFullPathName() + R"("}})");
+                                 + kitFile.getFullPathName().replace ("\\", "\\\\") + R"("}})");
     CHECK (k->soundNotes (tombak, karvan::kRoll) == std::vector<int> ({ 69 }) && k->soundNotes (tombak, 0) == std::vector<int> ({ 62, 63 }));
     kitFile.deleteFile();
 
