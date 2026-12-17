@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(SuperPattern VERSION 1.2.0 LANGUAGES C CXX)
+project(SuperPattern VERSION 2.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -137,7 +137,7 @@ target_compile_definitions(SuperPattern PUBLIC
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1   # Source/StandaloneApp.cpp: native window
-    SP_CONTROL_SERVER=${SP_CONTROL_SERVER}      # local AI control server (docs/AI_CONTROL.md)
+    SP_CONTROL_SERVER=${SP_CONTROL_SERVER}      # local AI control server (docs/ai-control.md)
     SP_VERSION_STRING="${PROJECT_VERSION}")
 
 target_link_libraries(SuperPattern

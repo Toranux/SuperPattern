@@ -4,7 +4,7 @@
   "display_name": "SuperPattern",
   "version": "0.0.0",
   "description": "Let Claude build and play SuperPattern patterns: drums, bass, melody, chords, oriental percussion and the song timeline.",
-  "long_description": "Connects Claude to SuperPattern on this computer, the MIDI pattern rack. Claude can add devices, write every step of drum, mono, melody, chord and Karvan patterns, change every setting, arrange the song on the timeline, set tempo and MIDI routing, play and stop, undo, save, export MIDI, and look at the window.\n\nEverything stays on this computer: Claude talks to SuperPattern through its bridge program (superpattern-mcp --mcp), and SuperPattern listens on 127.0.0.1 only. SuperPattern must be installed; it opens by itself when needed.\n\nSetup and tools: https://github.com/Toranux/SuperPattern/blob/main/docs/AI_CONTROL.md",
+  "long_description": "Connects Claude to SuperPattern on this computer, the MIDI pattern rack. Claude can add devices, write every step of drum, mono, melody, chord and Karvan patterns, change every setting, arrange the song on the timeline, set tempo and MIDI routing, play and stop, undo, save, export MIDI, and look at the window.\n\nEverything stays on this computer: Claude talks to SuperPattern through its bridge program (superpattern-mcp --mcp), and SuperPattern listens on 127.0.0.1 only. SuperPattern must be installed; it opens by itself when needed.\n\nSetup and tools: https://superpattern.toranux.com/ai-control.html",
   "author": {
     "name": "Toranux",
     "url": "https://superpattern.toranux.com"

@@ -11,7 +11,7 @@ SuperPattern is cross-platform, built with JUCE.
 | Recommended loopback port | IAC Driver | loopMIDI | the built-in port, or ALSA/JACK |
 | Status | used daily with MPC Beats | built by CI, feedback welcome | built and tested by CI |
 
-Prebuilt downloads are on the [Releases page](https://github.com/Toranux/SuperPattern/releases). To build it yourself, see [BUILDING.md](BUILDING.md).
+Prebuilt downloads are on the [Releases page](https://github.com/Toranux/SuperPattern/releases). To build it yourself, see [Building](developers/building.md).
 
 ---
 
@@ -66,7 +66,7 @@ Windows has **no built-in virtual MIDI ports**, so `SuperPattern Out` isn't avai
 
 1. loopMIDI → type a name → **+**.
 2. In SuperPattern, set **MIDI OUT** to that port, and **MIDI IN** to it as well if your host sends clock there. Press **↻** if the port was created while SuperPattern was open.
-3. In your host or MPC, use the same port as the track's input, as in [MPC_BEATS.md](MPC_BEATS.md).
+3. In your host or MPC, use the same port as the track's input, as in the [MPC Beats guide](mpc-beats.md).
 
 Hosts that route plugin MIDI (Ableton Live, Bitwig, Reaper, FL Studio…) can use **To host** instead, without loopMIDI.
 

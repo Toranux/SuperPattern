@@ -16,3 +16,5 @@ out/
 # Local tooling
 .claude/settings.local.json
 deps/
+_site/
+.venv/

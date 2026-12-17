@@ -128,7 +128,7 @@ jobs:
               echo "::warning::APPLE_API_KEY_P8 not set: the pkg is signed but not notarized"
             fi
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "::error::Release tags need the macOS signing secrets (see docs/BUILDING.md)"
+            echo "::error::Release tags need the macOS signing secrets (see docs/developers/building.md)"
             exit 1
           else
             echo "::warning::No signing secrets: building an unsigned pkg (not for distribution)"
@@ -151,7 +151,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist/$P" | Out-Null
           Copy-Item -Recurse "$A/VST3/SuperPattern.vst3" "dist/$P/"
           Copy-Item "$A/Standalone/SuperPattern.exe", "$A/Standalone/superpattern-mcp.exe" "dist/$P/"
-          Copy-Item README.md, LICENSE, CHANGELOG.md, docs/PLATFORMS.md "dist/$P/"
+          Copy-Item README.md, LICENSE, CHANGELOG.md, docs/install.md "dist/$P/"
           Compress-Archive -Path "dist/$P" -DestinationPath "dist/$P.zip"
 
       - name: Package (Linux)
@@ -164,7 +164,7 @@ jobs:
           mkdir -p dist/$P
           cp -R "$A/VST3/SuperPattern.vst3" dist/$P/
           cp "$A/Standalone/SuperPattern" "$A/Standalone/superpattern-mcp" dist/$P/
-          cp README.md LICENSE CHANGELOG.md docs/PLATFORMS.md dist/$P/
+          cp README.md LICENSE CHANGELOG.md docs/install.md dist/$P/
           tar -C dist -czf dist/$P.tar.gz $P
 
       - name: Upload artifact
@@ -206,7 +206,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$CERT_APP_P12" ] || [ -z "$PROFILE_APP" ] || [ -z "$NOTARY_KEY_P8" ]; then
-            echo "::error::Mac App Store secrets are missing (see docs/BUILDING.md)"
+            echo "::error::Mac App Store secrets are missing (see docs/developers/building.md)"
             exit 1
           fi
           KC="$RUNNER_TEMP/mas.keychain-db"
@@ -293,8 +293,9 @@ jobs:
           | Windows 10/11 x64, VST3 / Standalone | `SuperPattern-*-Windows.zip` |
           | Linux x86-64, VST3 / Standalone | `SuperPattern-*-Linux.tar.gz` |
 
-          Installation and MIDI routing for each OS: [docs/PLATFORMS.md](https://github.com/Toranux/SuperPattern/blob/main/docs/PLATFORMS.md)
-          MPC Beats setup: [docs/MPC_BEATS.md](https://github.com/Toranux/SuperPattern/blob/main/docs/MPC_BEATS.md)
+          Installation and MIDI routing for each OS: [https://superpattern.toranux.com/install.html](https://superpattern.toranux.com/install.html)
+          MPC Beats setup: [https://superpattern.toranux.com/mpc-beats.html](https://superpattern.toranux.com/mpc-beats.html)  
+          What's new: [https://superpattern.toranux.com/changelog.html](https://superpattern.toranux.com/changelog.html)
           EOF
 
       - uses: actions/download-artifact@v4

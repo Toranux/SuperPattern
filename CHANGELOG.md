@@ -4,6 +4,21 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [2.0.0] – 2026-12-17
+
+SuperPattern 2 grows from two pattern devices to six, and AI apps can now play it.
+
+- **Three new devices**: the [Chord Pattern Sequencer](https://superpattern.toranux.com/guide/chord.html), [Karvan Drum](https://superpattern.toranux.com/guide/karvan-drum.html) (oriental percussion, 140 rhythms from 11 regions) and [Karvan Melody](https://superpattern.toranux.com/guide/karvan-melody.html) (85 modes with quarter tones).
+- **AI control**: Claude, ChatGPT (through Codex), Cursor and other AI apps can build, arrange and play your songs. MCP is built in and stays on your computer.
+- **Undo / redo** and an unsaved-changes mark.
+- **New website and docs**: all documentation now lives on [superpattern.toranux.com](https://superpattern.toranux.com), with search and one page per device.
+
+### Website and documentation
+- The documentation moved from GitHub to the website, [superpattern.toranux.com](https://superpattern.toranux.com). It has search, a menu, a table of contents on each page, and the app's dark colours.
+- The User Guide is now one page per device ([Drum](https://superpattern.toranux.com/guide/drum.html), [Melody](https://superpattern.toranux.com/guide/melody.html), [Mono](https://superpattern.toranux.com/guide/mono.html), [Chord](https://superpattern.toranux.com/guide/chord.html), [Karvan Drum](https://superpattern.toranux.com/guide/karvan-drum.html), [Karvan Melody](https://superpattern.toranux.com/guide/karvan-melody.html), [Timeline](https://superpattern.toranux.com/guide/timeline.html)), plus pages for the basics, projects and settings, shortcuts and the FAQ.
+- A new home page shows all six devices, song mode and the AI control. The changelog and credits are on the site too.
+- The files in `docs/` have new names (`install.md`, `mpc-beats.md`, `ai-control.md`, `developers/building.md`, `developers/architecture.md`, `guide/*.md`). The packages ship `install.md` in place of `PLATFORMS.md`.
+
 ### Karvan Drum (new device)
 - A fifth device type in **+ ADD DEVICE**: an **automatic oriental percussion ensemble**. *Karvan* is Persian for *caravan*: it covers the rhythms along the old caravan routes.
 - **140 styles in 11 regions**, grouped: **Persian** (Classical, Tehrani & Pop, Bandari & South, Kurdish, Lori & Bakhtiari, Khorasan & East, North, Sufi & Zurkhaneh: Chaharmezrab, Reng, Shesh-o-Hasht, Baba Karam, Bandari, Leva, Bushehri Dammam, Halparke, Daf Zikr, Dastmal-bazi, Chub-bazi, Gilaki, Zurkhaneh ...), **Arabic** (Maqsum, Baladi, Saidi, Malfuf, Ayyub, Masmoudi Kabir, Sama'i Thaqil, Dawr Hindi, Dabke, Chobi ...), **Khaliji**, **Maghreb** (Chaabi, Gnawa, Rai ...), **Turkish** (usul, folk and Roman: Duyek, Aksak, Curcuna, Karsilama, Zeybek, Horon, Roman Havasi, Ciftetelli ...), **Balkan** (Ruchenitsa 7/16, Kopanitsa 11/16, Buchimish 15/16, Lesnoto, Cocek ...), **Greek**, **Caucasus**, **Central Asia** (Afghan, Uzbek, Uyghur), **Indian** (Teentaal, Keherwa, Dadra, Rupak, Jhaptaal, Ektaal, Deepchandi, Bhangra, Garba, Qawwali, Carnatic talas ...) and **Modern** fusion.
@@ -28,7 +43,7 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 - **Silence between phrases**: learned leads rest after each phrase but the last, as long as the music they were learned from (taken from the last note first; a long rest moves the next phrase to the next bar).
 - **Moving degrees**: Hijaz's sixth (850 up, 800 down), Hicaz's sixth (883 / 792), the seventh of Hicazkar and Nihavend (1086 / 996) and of Rasd, Khamaj and Desh (1100 / 1000) sound by direction; the next note decides.
 - Turkish **Saba**'s fourth is now 430 cents (was 384), where the makam data plays it.
-- **⚙ Settings → About and credits** and [CREDITS.md](CREDITS.md): the sources the learned melodies were measured from.
+- **⚙ Settings → About and credits** and [Credits](https://superpattern.toranux.com/credits.html): the sources the learned melodies were measured from.
 - New ornament **Chromatic** (`l`): the note a semitone under the degree above, the chromatic lower neighbour of dance songs (Baba Karam's G# under A).
 - Removed the **Motrebi 2/4** style (no Motrebi song to learn from). Projects that used it open in Zarbi 2/4.
 - **Quarter tones as pitch bend** (on by default, with the synth's bend range), one channel per part; off = the nearest semitone.
@@ -57,7 +72,7 @@ All notable changes to SuperPattern are listed here. The format follows [Keep a 
 - New tools `undo`, `redo` and `screenshot`; `new_project` and `open_project` refuse to drop unsaved changes unless `discard_changes` is true; `get_status` tells `canUndo`, `canRedo` and `unsavedChanges`. The tool list carries MCP's `annotations.readOnlyHint`.
 - The AI guide explains **Repeats, Loop and End** with recipes (a clip's repeats, the loop section and its count, the end marker, what happens without an end), and the tool descriptions say how they differ.
 - A test fails when the AI side is out of date with the plugin (undescribed setting, device missing from the guide).
-- Docs: [AI control](docs/AI_CONTROL.md) (setup for Claude Desktop, Claude Code, Codex / ChatGPT and Cursor).
+- Docs: [AI control](https://superpattern.toranux.com/ai-control.html) (setup for Claude Desktop, Claude Code, Codex / ChatGPT and Cursor).
 
 ### Undo and unsaved changes
 - **↶ Undo / Redo ↷** under the logo, and Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z in the standalone app: every edit in the window (and every AI change) is a step, up to 100.

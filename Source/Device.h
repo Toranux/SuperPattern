@@ -133,7 +133,7 @@ public:
     // ---- remote control (AI / scripts; message thread only) --------------------
     // Everything the panel can change is also reachable as JSON. A device lists its settings
     // once (settingsFields), its patterns as JSON, and the things it can do to a pattern.
-    // See Control/Remote.h and docs/AI_CONTROL.md.
+    // See Control/Remote.h and docs/ai-control.md.
 
     /** Shared settings (name, channel ...). Subclasses call the base first, then add their own. */
     virtual control::FieldList settingsFields();

@@ -19,15 +19,15 @@ Open an [issue](https://github.com/Toranux/SuperPattern/issues) and include:
    cmake -B build -DCMAKE_BUILD_TYPE=Release -DSP_BUILD_TESTS=ON -DSP_COPY_PLUGINS=OFF
    cmake --build build --parallel && ctest --test-dir build --output-on-failure
    ```
-3. Keep to the code style (JUCE style: 4 spaces, a space before `(`, braces on new lines) and the threading rules in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+3. Keep to the code style (JUCE style: 4 spaces, a space before `(`, braces on new lines) and the threading rules in [docs/developers/architecture.md](docs/developers/architecture.md).
 4. Add or update tests in `tests/EngineTests.cpp` for engine changes.
-5. If the UI changed, re-render the screenshots (`SP_BUILD_SCREENSHOTS`, see [docs/BUILDING.md](docs/BUILDING.md)).
+5. If the UI changed, re-render the screenshots (`SP_BUILD_SCREENSHOTS`, see [docs/developers/building.md](docs/developers/building.md)).
 6. Update `CHANGELOG.md` under an *Unreleased* heading, and update the docs if behaviour changed.
 7. Open a pull request. CI builds and tests on macOS, Windows and Linux.
 
 ## New device types
 
-See [Adding a new device type](docs/ARCHITECTURE.md#adding-a-new-device-type). Device `typeID`s are stored in user projects, so never rename an existing one.
+See [Adding a new device type](docs/developers/architecture.md#adding-a-new-device-type). Device `typeID`s are stored in user projects, so never rename an existing one.
 
 ## License
 
@@ -37,4 +37,4 @@ SuperPattern is also published on the Mac App Store, which the AGPL alone doesn'
 
 ## The AI control API must follow every change
 
-SuperPattern can be controlled by AI assistants through `Source/Control/` (MCP is built in; see [docs/AI_CONTROL.md](docs/AI_CONTROL.md)). If your change adds, changes or removes anything a user can do, change the control API in the same pull request, update the guide text in `Source/Control/ControlGuide.cpp`, and add a test in `tests/ControlTests.cpp`. The control tests fail when a setting has no description or a device is missing from the guide.
+SuperPattern can be controlled by AI assistants through `Source/Control/` (MCP is built in; see [docs/ai-control.md](docs/ai-control.md)). If your change adds, changes or removes anything a user can do, change the control API in the same pull request, update the guide text in `Source/Control/ControlGuide.cpp`, and add a test in `tests/ControlTests.cpp`. The control tests fail when a setting has no description or a device is missing from the guide.

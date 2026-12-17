@@ -144,7 +144,7 @@ fi
 # ---- Zip (manual install) ----------------------------------------------------------
 mkdir -p "$WORK/$NAME"
 for b in "${BUNDLES[@]}"; do ditto "$b" "$WORK/$NAME/$(basename "$b")"; done
-cp "$ROOT/README.md" "$ROOT/LICENSE" "$ROOT/CHANGELOG.md" "$ROOT/docs/PLATFORMS.md" "$WORK/$NAME/"
+cp "$ROOT/README.md" "$ROOT/LICENSE" "$ROOT/CHANGELOG.md" "$ROOT/docs/install.md" "$WORK/$NAME/"
 rm -f "$OUT/$NAME.zip"
 ditto -c -k --keepParent "$WORK/$NAME" "$OUT/$NAME.zip"
 

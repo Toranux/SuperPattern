@@ -48,7 +48,7 @@ Classic drum-machine step sequencers are fast and fun, but they are usually tied
 - **Collapse / expand** each device (▼ / ▶, or double-click the header). A collapsed device takes a single line and shows its pattern, length, resolution and a **live mini step view**.
 - **Move** devices up and down, or **remove** them.
 - **Collapse all / Expand all** buttons.
-- Six device types: the **Drum Pattern Sequencer**, the **Melody Pattern Sequencer**, the **Mono Pattern Sequencer**, the **Chord Pattern Sequencer**, **Karvan Drum** and **Karvan Melody**. The rack is built for more (see [Architecture](docs/ARCHITECTURE.md)).
+- Six device types: the **Drum Pattern Sequencer**, the **Melody Pattern Sequencer**, the **Mono Pattern Sequencer**, the **Chord Pattern Sequencer**, **Karvan Drum** and **Karvan Melody**. The rack is built for more (see [Architecture](https://superpattern.toranux.com/developers/architecture.html)).
 
 ### Per device
 | Control | What it does |
@@ -205,7 +205,7 @@ Get the latest build from the **[Releases page](https://github.com/Toranux/Super
 | Windows 10/11 (64-bit) | `SuperPattern-x.y.z-Windows.zip` | `SuperPattern.vst3`, `SuperPattern.exe` |
 | Linux x86-64 | `SuperPattern-x.y.z-Linux.tar.gz` | `SuperPattern.vst3`, `SuperPattern` (standalone) |
 
-Install folders, first-run steps and MIDI routing for each OS are in **[docs/PLATFORMS.md](docs/PLATFORMS.md)**.
+Install folders, first-run steps and MIDI routing for each OS are in **[Install & MIDI routing](https://superpattern.toranux.com/install.html)**.
 
 ## Quick start
 
@@ -215,7 +215,7 @@ Install folders, first-run steps and MIDI routing for each OS are in **[docs/PLA
 4. Pick a **CH**annel and make your instrument track listen to that port and channel.
 5. Click some steps and press **PLAY ALL**, or press Play in your host with **SYNC** on.
 
-The [User Guide](docs/USER_GUIDE.md) explains every control.
+The [User Guide](https://superpattern.toranux.com/guide/index.html) explains every control.
 
 ## Using it with MPC Beats
 
@@ -229,7 +229,7 @@ MPC Beats can't route a plugin's MIDI output to another track, and it doesn't te
 3. In SuperPattern, set **MIDI OUT** and **MIDI IN** to *IAC Driver Bus 1* and turn **To host** off.
 4. On each instrument track, set **Input Port** to *IAC Driver Bus 1*, set **Input Ch** to the device's channel, and set **Monitor** to **Merge**.
 
-The step-by-step guide, with plugin vs standalone and troubleshooting, is in **[docs/MPC_BEATS.md](docs/MPC_BEATS.md)**.
+The step-by-step guide, with plugin vs standalone and troubleshooting, is in **[MPC Beats guide](https://superpattern.toranux.com/mpc-beats.html)**.
 
 ---
 
@@ -243,21 +243,23 @@ Add SuperPattern to your AI app as an MCP server with this command (it opens Sup
 claude mcp add superpattern -- /Applications/SuperPattern.app/Contents/MacOS/superpattern-mcp --mcp
 ```
 
-Setup for Claude Desktop, Codex (ChatGPT) and Cursor is in [AI control](docs/AI_CONTROL.md#connecting-an-ai-app). **⚙ Settings → AI assistants** shows the command for your computer and turns it off.
+Setup for Claude Desktop, Codex (ChatGPT) and Cursor is in [AI control](https://superpattern.toranux.com/ai-control.html#connecting-an-ai-app). **⚙ Settings → AI assistants** shows the command for your computer and turns it off.
 
 ---
 
 ## Documentation
 
+All documentation lives on the website, **[superpattern.toranux.com](https://superpattern.toranux.com)**, with search and one page per device. Its sources are the Markdown files in [`docs/`](docs).
+
 | Document | For |
 |---|---|
-| [User Guide](docs/USER_GUIDE.md) | Every control, shortcut and workflow |
-| [Platforms](docs/PLATFORMS.md) | Installing and routing MIDI on macOS, Windows and Linux |
-| [MPC Beats guide](docs/MPC_BEATS.md) | Setup, plugin vs standalone, troubleshooting |
-| [Building](docs/BUILDING.md) | Compiling, tests, screenshots, releases |
-| [AI control](docs/AI_CONTROL.md) | The control API and the MCP server for Claude, ChatGPT and other AIs |
-| [Architecture](docs/ARCHITECTURE.md) | How the code works and how to add a new device type |
-| [Changelog](CHANGELOG.md) | What changed in each version |
+| [User Guide](https://superpattern.toranux.com/guide/index.html) | Every control, shortcut and workflow |
+| [Install & MIDI routing](https://superpattern.toranux.com/install.html) | Installing and routing MIDI on macOS, Windows and Linux |
+| [MPC Beats guide](https://superpattern.toranux.com/mpc-beats.html) | Setup, plugin vs standalone, troubleshooting |
+| [Building](https://superpattern.toranux.com/developers/building.html) | Compiling, tests, screenshots, releases |
+| [AI control](https://superpattern.toranux.com/ai-control.html) | The control API and the MCP server for Claude, ChatGPT and other AIs |
+| [Architecture](https://superpattern.toranux.com/developers/architecture.html) | How the code works and how to add a new device type |
+| [Changelog](https://superpattern.toranux.com/changelog.html) | What changed in each version |
 | [Contributing](CONTRIBUTING.md) | How to send changes |
 
 ## Building from source
@@ -269,7 +271,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release --parallel
 ```
 
-On macOS, `./build_mac.sh` does the same and installs the plugins. JUCE 8 is downloaded automatically. See [docs/BUILDING.md](docs/BUILDING.md) for requirements, tests and options.
+On macOS, `./build_mac.sh` does the same and installs the plugins. JUCE 8 is downloaded automatically. See [Building](https://superpattern.toranux.com/developers/building.html) for requirements, tests and options.
 
 ## Platform support
 

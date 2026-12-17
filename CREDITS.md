@@ -22,4 +22,4 @@ copied. In the app: **Settings → About and credits**.
 
 ## Framework
 
-Built with [JUCE](https://juce.com). See [LICENSING.md](LICENSING.md).
+Built with [JUCE](https://juce.com). See [LICENSING.md](https://github.com/Toranux/SuperPattern/blob/main/LICENSING.md).

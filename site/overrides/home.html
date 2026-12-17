@@ -1,0 +1,104 @@
+{#- Home page: docs/index.md uses "template: home.html". -#}
+{% extends "main.html" %}
+
+{% block tabs %}
+{{ super() }}
+<section class="sp-hero">
+  <div class="md-grid md-typeset sp-wrap">
+    <p class="sp-kicker">Free · open source · macOS, Windows, Linux</p>
+    <h1>A rack of MIDI pattern sequencers <em>that plays any instrument.</em></h1>
+    <p class="sp-lead">Program drums, bass lines, chords and leads in one window, and drive your synths, drum apps, DAW or hardware, all in sync.</p>
+    <div class="sp-cta">
+      <a class="md-button md-button--primary" href="#download">Download free</a>
+      <a class="md-button" href="{{ 'guide/index.html' | url }}">Read the guide</a>
+    </div>
+    <div class="sp-notice">
+      <strong>SuperPattern makes no sound.</strong>
+      It is a MIDI sequencer: it tells other instruments what to play. Connect it to a synth, drum app or DAW through a virtual MIDI port, load it as a plugin in your host, or send it to hardware over a MIDI cable.
+    </div>
+    <img class="sp-shot" src="{{ 'images/melody-rack.png' | url }}" width="1860" height="1449"
+         alt="SuperPattern with a drum pattern and a melody bass playing">
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+{%- set devices = [
+  ("drum",          "Drum Pattern Sequencer",   "steps-tie-flam.png", "10 lanes, 1–64 steps, 32 patterns. Velocity levels, long notes, flams, shuffle."),
+  ("melody",        "Melody Pattern Sequencer", "melody.png",         "Rhythm and ties rings, a chord per bar, a drawn melody line and an arpeggio."),
+  ("mono",          "Mono Pattern Sequencer",   "mono.png",           "Note, tie, velocity and curve per step for bass and acid lines. Curve goes out as CC, bend or aftertouch."),
+  ("chord",         "Chord Pattern Sequencer",  "chord.png",          "Chords played like a guitarist or a pianist: strums, picking, comping and your own rhythm row."),
+  ("karvan-drum",   "Karvan Drum",              "karvan.png",         "Oriental percussion ensemble: 140 rhythms from 11 regions, five parts, sections and fills."),
+  ("karvan-melody", "Karvan Melody",            "karvan-melody.png",  "Melodies in 85 modes with quarter tones: dastgah, maqam, makam and raga, with learned phrases."),
+] -%}
+
+<section class="sp-section">
+  <h2>Six devices, one rack</h2>
+  <p class="sp-sub">Add as many as you need. Each has its own patterns and MIDI channel, and they all follow one transport.</p>
+  <div class="sp-grid three">
+    {%- for id, name, img, text in devices %}
+    <a class="sp-card sp-{{ id }}" href="{{ ('guide/' ~ id ~ '.html') | url }}">
+      <img src="{{ ('images/' ~ img) | url }}" alt="{{ name }}" loading="lazy">
+      <h3>{{ name }}</h3>
+      <p>{{ text }}</p>
+    </a>
+    {%- endfor %}
+  </div>
+</section>
+
+<section class="sp-section">
+  <div class="sp-grid two">
+    <div class="sp-panel">
+      <h2>Arrange a song</h2>
+      <p>Tick <b>Timeline</b> and every device gets a track of pattern clips. Change settings per clip, loop a section, and export the whole song as MIDI.</p>
+      <img src="{{ 'images/timeline-panel.png' | url }}" alt="Timeline panel" loading="lazy">
+      <a href="{{ 'guide/timeline.html' | url }}">Timeline guide →</a>
+    </div>
+    <div class="sp-panel">
+      <h2>Play it with an AI</h2>
+      <p>Claude, ChatGPT (through Codex), Cursor and other assistants can build and play patterns for you. MCP is built in and stays on your computer.</p>
+      <pre><code>claude mcp add superpattern -- \
+  /Applications/SuperPattern.app/Contents/MacOS/superpattern-mcp --mcp</code></pre>
+      <p class="sp-quote">“Make a dark minor techno loop at 128 bpm and play it.”</p>
+      <a href="{{ 'ai-control.html' | url }}">AI control guide →</a>
+    </div>
+  </div>
+</section>
+
+<section class="sp-section">
+  <div class="sp-grid three sp-facts">
+    <div><h4>Sync</h4><p>Follows MIDI clock or the host transport, or runs on its own tempo.</p></div>
+    <div><h4>Per device</h4><p>Own MIDI channel, RUN to play it alone, BYPASS to silence it.</p></div>
+    <div><h4>Export</h4><p>Save any pattern or the whole song as a MIDI file, or drag it into your DAW.</p></div>
+  </div>
+</section>
+
+<section class="sp-section" id="connect">
+  <h2>How to connect it</h2>
+  <ol class="sp-steps">
+    <li><b>Pick where the notes go.</b> Set <code>MIDI OUT</code> to a virtual port (the macOS <i>IAC Driver</i>, <i>loopMIDI</i> on Windows, or SuperPattern’s own <i>SuperPattern Out</i>), to a hardware port, or tick <code>To host</code> when it runs as a plugin.</li>
+    <li><b>Make your instrument listen.</b> In your DAW or synth, set the track’s MIDI input to that port and to the device’s channel.</li>
+    <li><b>Press PLAY ALL</b>, or turn on <code>SYNC</code> and press Play in your DAW.</li>
+  </ol>
+  <p class="sp-sub">Using MPC Beats? Follow the <a href="{{ 'mpc-beats.html' | url }}">step-by-step MPC Beats guide</a>. Other systems: <a href="{{ 'install.html' | url }}">install &amp; MIDI routing</a>.</p>
+</section>
+
+<section class="sp-section" id="download">
+  <h2>Download</h2>
+  <p class="sp-sub">Free and open source. No account, no ads, no data collection.</p>
+  <div class="sp-grid three">
+    <a class="sp-card sp-dl" href="https://github.com/Toranux/SuperPattern/releases/latest">
+      <h3>macOS 11+</h3>
+      <p>Installer (<code>.pkg</code>), signed and notarized by Apple. Audio Unit, VST3 and standalone app. Apple Silicon and Intel.</p>
+    </a>
+    <a class="sp-card sp-dl" href="https://github.com/Toranux/SuperPattern/releases/latest">
+      <h3>Windows 10/11</h3>
+      <p>VST3 and standalone app (64-bit). Use loopMIDI for a virtual MIDI port.</p>
+    </a>
+    <a class="sp-card sp-dl" href="https://github.com/Toranux/SuperPattern/releases/latest">
+      <h3>Linux</h3>
+      <p>VST3 and standalone app (x86-64), with a built-in ALSA virtual port.</p>
+    </a>
+  </div>
+</section>
+{% endblock %}
